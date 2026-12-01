@@ -1,6 +1,7 @@
 ---
 name: init-projet
 description: Met en place et maintient la pipeline de dev d'un projet, quelle que soit la stack — git + dépôt GitHub, profil du projet (langages, commandes de test/lint/build, domaines, zones sensibles), mapping rôle→label GitHub, template (.claude/rules, CLAUDE.md, CONTRIBUTING, CI générée), skills maison + publics, serveur MCP context7. Persiste tout dans .claude/pipeline.config.md. À utiliser au démarrage d'un projet, quand un autre skill signale « config de pipeline absente », ou pour reconfigurer (« change la commande de test », « ajoute un domaine », « réajuste les labels »).
+argument-hint: "[ce qu'il faut reconfigurer]"
 ---
 
 # Init projet
@@ -30,7 +31,36 @@ lancer, quels labels utiliser et quels sont les domaines du projet.
 - **Amorçage** — `.claude/pipeline.config.md` absent : dérouler tout le process.
 - **Reconfiguration** — le fichier existe : le lire, afficher l'état actuel, demander ce qu'il faut
   changer, puis ne rejouer que les étapes concernées (typiquement 3 → 7). Ne jamais écraser en
-  silence une valeur déjà renseignée.
+  silence une valeur déjà renseignée. Ses écritures de dépôt partent **par une PR**, portée par la
+  session qui a décidé, jamais par un commit direct sur le trunk : la session
+  l'ouvre, la relit et la merge au go du mainteneur, au déroulé de `triage/hors-scope.md`
+  (« Quand écrire », étapes 5 et 6). La copie de l'étape 7 ne se rejoue pas : `copie`
+  refuse dès qu'une cible diffère de sa source — `settings.json` fusionné, `CLAUDE.md` finalisé.
+
+## Délégation
+
+La session garde le dialogue avec le mainteneur — chemin du boilerplate, public ou privé, profil
+validé valeur par valeur, mapping de labels, skills publics à cocher —, le choix des valeurs et le
+récapitulatif. Le reste change de main :
+
+- **`releveur`** — l'inspection de l'étape 3, rendue en tableau pré-rempli dans un fichier ; à
+  l'étape 7, l'empreinte et l'étiquette la plus précise de chaque action (`git ls-remote`), les
+  valeurs de `package-ecosystem` lues dans la référence Dependabot, passage cité (`context7`), la
+  vérification du runtime épinglé ; à l'étape 11, le verdict de chaque commande — code de sortie
+  et sortie brute, dans un fichier. Il ne décide rien : ce qui compte reste à la session ;
+- **`executant`** — la génération de chaque fichier, en tranche entièrement spécifiée par la
+  session (valeurs validées, gabarit, empreintes relevées) : `.claude/pipeline.config.md`
+  (étape 5), `ci.yml`, `dependabot.yml` et `.gitignore` (étape 7), `CLAUDE.md` finalisé (étape 9) ;
+  en amorçage **sans commit**, le premier commit étant `commit` (étape 12) ;
+- **scripts** — les gestes de dépôt, appelés par la session elle-même : un geste isolé coûte plus
+  délégué (`CLAUDE.md`, « Orchestration »). En amorçage, les skills ne sont pas encore dans le
+  projet : `amorcage.py` se lance par `python <répertoire de ce skill>/scripts/amorcage.py` —
+  `depot init` (étape 2), `copie` (7), `valide` (7), `ignore` (7), `mcp` (10), `commit` (12) —,
+  `ecriture-relue.py` par `python <répertoire de ce skill>/../cycle-pr/scripts/ecriture-relue.py`
+  — `depot create` (2), `label create --mapping` (6). Le contrat de chacun est son `--help` ;
+- **sessions distinctes** — la première PR de code d'un projet sans code, une session `cycle-pr`
+  (étape 11) ; `vers-prd` ou `vers-issues`, des sessions que l'étape 13 propose, jamais enchaînées
+  dans celle-ci ; protocole commun : `.claude/skills/cycle-pr/references/sessions-liees.md`.
 
 ## Process
 
@@ -41,16 +71,18 @@ Déterminer le chemin du dépôt `boilerplate` (le demander si nécessaire). On 
 
 ### 2. Initialiser git + le dépôt GitHub
 
-- Si le projet n'est pas un dépôt git : `git init` + premier commit.
+- Si le projet n'est pas un dépôt git : `amorcage.py depot init` (« Délégation ») ; le premier
+  commit est celui d'amorçage (étape 12).
 - Lire `git remote -v`. Si un remote GitHub existe, le proposer comme dépôt cible (`owner/repo`).
-- Sinon, proposer de le créer : `gh repo create <owner>/<repo> --private --source=. --remote=origin`
-  (demander public/privé).
+- Sinon, demander public ou privé, puis créer le dépôt et son remote `origin` :
+  `ecriture-relue.py depot create <owner>/<repo> --private|--public` (« Délégation »).
 - Brancher trunk-based sur `main`.
 
 ### 3. Profil du projet — détecter, puis faire confirmer
 
-**Ne rien inventer en silence.** Inspecter le repo, proposer des valeurs pré-remplies, et faire
-corriger par l'utilisateur. Ce qui reste ambigu après inspection se **demande**.
+**Ne rien inventer en silence.** Le `releveur` inspecte le repo (« Délégation ») et rend des
+valeurs pré-remplies, que la session fait corriger par l'utilisateur. Ce qui reste ambigu après
+inspection se **demande**.
 
 **Signaux à inspecter** (liste non exhaustive — s'adapter à ce qu'on trouve) :
 
@@ -62,6 +94,8 @@ corriger par l'utilisateur. Ce qui reste ambigu après inspection se **demande**
 - **Arborescence** : les dossiers de premier niveau sous la racine du code, qui suggèrent les
   domaines.
 - **Version de runtime** : `.nvmrc`, `.tool-versions`, contrainte du manifeste, image Docker.
+- **Conteneurs** : `Dockerfile`, `Containerfile`, fichiers Compose — ils ajoutent les
+  écosystèmes `docker` et `docker-compose` de Dependabot (étape 7).
 
 Présenter le résultat comme un **tableau à valider**, valeur par valeur. Pour chaque commande
 absente ou introuvable, demander — ou enregistrer `n/a` si le projet n'a pas cette étape (un projet
@@ -77,7 +111,15 @@ avec le ou les chemins en regard.
 > liste fine — un domaine par issue produirait un milestone par issue.
 
 Les **zones sensibles** alimentent les points d'arrêt humains de `.claude/rules/contraintes.md`
-(migrations, paiements, écrans à valider visuellement…).
+— par défaut, les seuls écrans à valider visuellement ; n'en ajouter que sur demande
+explicite de l'utilisateur.
+
+Les **sources de vérité** sont les documents de référence du projet (cadrage, spec, ADR…),
+classés par **rang de normativité** — en cas de contradiction, le rang le plus haut l'emporte. Les
+issues GitHub ouvertes occupent toujours le **dernier rang** : elles dérivent des documents. Faire
+nommer chaque document, sa portée et **où s'inscrit un amendement** (le § seul, le § + un journal
+des changements…) : c'est ce que lisent la règle `decisions-vs-doc` et les skills `contradiction`,
+`interroge-moi` et `repercussions`. Un projet sans document de référence n'a que les issues.
 
 Les **surfaces** disent ce que le projet expose réellement — c'est ce qui empêche `plan-qa` de
 générer une section frontend pour une CLI ou des vérifications de base pour une lib. Les faire
@@ -104,11 +146,16 @@ Les skills raisonnent en **rôles canoniques**. Le dépôt utilise des **chaîne
 | qa-plan | suivi | `qa-plan` | `0e8a16` |
 | qa-finding | suivi | `qa-finding` | `b60205` |
 
-Demander à l'utilisateur s'il veut des chaînes différentes (ex. labels existants du projet).
+Demander à l'utilisateur s'il veut des chaînes différentes (ex. labels existants du projet). Le
+mapping validé s'écrit dans un fichier JSON pour l'étape 6 : une liste d'objets
+`{"nom", "couleur", "description"}`, la description portant le rôle, au format de `label create`
+(son `--help`). Ce fichier vit **hors de l'arbre du projet**, dans un dossier temporaire :
+`commit` (étape 12) fait `git add -A` et l'emporterait.
 
 ### 5. Écrire `.claude/pipeline.config.md`
 
-Utiliser ce gabarit, puis confirmer à l'utilisateur :
+L'`executant` (« Délégation ») le génère depuis ce gabarit et les valeurs validées ; la session le
+confirme à l'utilisateur :
 
 <gabarit-config>
 # Configuration pipeline
@@ -116,6 +163,19 @@ Utiliser ce gabarit, puis confirmer à l'utilisateur :
 ## Dépôt GitHub
 - repo : `owner/repo`
 - branche trunk : `main`
+
+## Sources de vérité
+Ordre de normativité : **en cas de contradiction, le rang le plus haut l'emporte**. Lu par le skill
+`contradiction` et par la règle `.claude/rules/decisions-vs-doc.md`.
+
+| Rang | Fichier | Portée | Où s'inscrit un amendement |
+|---|---|---|---|
+| 1 | <ex. `docs/cadrage.md`> | <ce que le document tranche> | <ex. le § concerné + une ligne au journal des changements> |
+| n | issues GitHub ouvertes | découpage et planification, **dérivés** des rangs supérieurs | le corps de l'issue, jamais un commentaire — voir `repercussions` |
+
+**Non normatif :** <ex. `docs/archive/` — le raisonnement et les options écartées ; rien ne s'y décide>
+
+Toute référence croisée cite un **§ ou un titre de section**, jamais un numéro de ligne.
 
 ## Stack
 - langages : <ex. TypeScript, Go>
@@ -128,23 +188,26 @@ Lues par `cycle-pr`, `execution-qa` et la génération de CI. `n/a` = étape abs
 - install      : <cmd>
 - test         : <cmd>                  # suite complète
 - test ciblé   : <cmd> <chemin|motif>   # une seule cible, pour la boucle TDD
+- test brut    : n/a                    # sortie du lanceur sans résumeur, si le poste en a un (cycle-pr 3.2)
 - lint         : <cmd>
 - format       : <cmd>                  # écrit
 - format:check : <cmd>                  # vérifie sans écrire
 - typecheck    : <cmd | n/a>
+- audit        : <cmd | n/a>            # audit des dépendances, porte de CI (`pip-audit`, `npm audit`…)
 - build        : <cmd | n/a>
 - run local    : <cmd | n/a>
 
 ## Qualité
 - seuil de couverture : <ex. 80 % | aucun>
-- gates bloquants en CI : <ex. lint, format:check, typecheck, test>
+- règles sensibles à la plateforme : <n/a si poste et CI ont le même OS | liste, et où chacune est vérifiée — cycle-pr 3.2>
+- gates bloquants en CI : <ex. audit, lint, format:check, typecheck, test>
 - services requis en CI : <ex. postgres:16, redis:7 | aucun>
 
 ## Périmètre
 - domaines (nom métier → chemin) — servent aussi de thèmes/milestones à `triage` :
   - <Domaine A> : <chemin/>
   - <Domaine B> : <chemin/>
-- zones sensibles (arrêt humain — cadence dans `.claude/rules/contraintes.md`) : <ex. migrations, paiements, écrans publics>
+- zones sensibles (arrêt humain — cadence dans `.claude/rules/contraintes.md`) : <défaut : écrans à valider visuellement>
 - hors périmètre : <ce que le projet ne couvre pas / ne doit pas toucher>
 - surfaces exposées — ce que la QA a le droit de vérifier ; ne lister que ce qui existe :
   <ex. API HTTP, interface web, CLI, persistance, traitements asynchrones, fichiers produits,
@@ -169,6 +232,16 @@ Lues par `cycle-pr`, `execution-qa` et la génération de CI. `n/a` = étape abs
 - wontfix → `wontfix`
 - qa-plan → `qa-plan`
 - qa-finding → `qa-finding`
+- prd → `prd`   # label de nature (document parent) — hors machine à états, ni rôle d'état ni thème
+- documentation → `documentation`   # label de nature (PR `docs(…)` sans issue liée) — hors machine à états
+
+**Métadonnées d'une PR** — posées à l'Étape 2 de `cycle-pr`, vérifiées à l'Étape 5, corrigées
+avant la sortie du draft si elles dévient. Toute PR qui n'est pas l'œuvre d'un bot porte :
+- **assignee** : son auteur ;
+- **un** label de catégorie : celui de l'issue qu'elle ferme ; sans issue, dérivé du type
+  conventional commit — `feat` / `chore` / `refactor` / `ci` → `enhancement`, `fix` → `bug`,
+  `docs` → `documentation` ;
+- **le milestone** du domaine de ses fichiers (section « Périmètre »).
 
 ## Skills du projet
 - <liste retenue>
@@ -177,35 +250,105 @@ Lues par `cycle-pr`, `execution-qa` et la génération de CI. `n/a` = étape abs
 
 ### 6. Créer les labels manquants dans GitHub
 
-Pour chaque label du mapping absent du dépôt :
-`gh label create <nom> --description "<rôle>" --color <couleur>`. Confirmer ce qui a été créé.
+`ecriture-relue.py label create --mapping <fichier>` (« Délégation »), sur le fichier de l'étape
+4, crée les labels absents du dépôt ; sa sortie dit ce qui a été créé, et nomme un label présent
+sous une autre couleur sans le modifier. Confirmer à l'utilisateur ce qui a été créé.
 
-### 7. Copier le template + générer la CI
+### 7. Copier le template + générer la CI et Dependabot
 
-Copier depuis `boilerplate/template/` vers la racine du projet :
+`amorcage.py copie <boilerplate>` (« Délégation ») copie `template/`, hors `.github/`, à la racine
+du projet — et `skills/` sous `.claude/skills/` (étape 8) :
 
-- `CLAUDE.md` (importe les règles via `@.claude/rules/...`)
-- `.claude/rules/` (contraintes, cleanup-verbatim, taille-pr)
-- `.claude/commands/` (une commande par skill de la pipeline — voir étape 8)
+- `CLAUDE.md` (renvoie aux règles de `.claude/rules/`, chargées automatiquement)
+- `.claude/rules/` (contraintes, cleanup-verbatim, taille-pr, decisions-vs-doc)
+- `.claude/agents/` (`developpeur`, `executant`, `releveur`, `relecteur`, `verificateur` — les
+  équipiers par rôle ; la relecture indépendante de l'Étape 4.2 de `cycle-pr` tourne sur
+  `relecteur`)
 - `.claude/settings.json` (permissions de base ; fusionner s'il en existe déjà un)
 - `CONTRIBUTING.md` (pointeur vers `cycle-pr`)
 
-Puis **générer `.github/workflows/ci.yml`** à partir de `template/.github/workflows/ci.yml`, qui
-est un modèle à trous :
+**L'ordre est copie, puis fusion** : un `settings.json` déjà présent sous un autre contenu fait
+refuser la copie entière — le mettre de côté, copier, puis le fusionner à la main. Après la
+fusion, `copie` ne repasse plus : il refuserait sur ce fichier.
 
-- Remplacer chaque `{{CMD_*}}` par la commande correspondante de la section « Commandes ».
+`CLAUDE.md` est copié **tel quel** ici : son placeholder `{{CHEMIN_JOURNAL_OBSERVATIONS}}` se
+remplit à l'étape 9.
+
+Puis, **si le projet a déjà du code**, l'`executant` génère `.github/workflows/ci.yml` à partir de
+`template/.github/workflows/ci.yml`, qui est un modèle à trous — pour un projet sans code
+encore, le `ci.yml` et le `dependabot.yml` attendent sa première PR de code (étape 11) :
+
+- Remplacer chaque `{{CMD_*}}` par la commande correspondante de la section « Commandes du projet ».
 - **Supprimer purement et simplement** toute étape dont la commande vaut `n/a` — ne jamais laisser
   un placeholder ni une étape vide dans le fichier généré.
-- Remplir `{{SETUP_STEPS}}` avec l'action de mise en place officielle de l'écosystème, version
-  épinglée depuis « runtime + version » (`actions/setup-node`, `astral-sh/setup-uv`,
-  `actions/setup-go`, `actions/setup-java`…).
+- **Réécrire l'en-tête** : le commentaire « Modèle de CI » et ses règles de génération laissent
+  place à un en-tête propre au projet ; aucun champ `{{MAJUSCULES}}` ne subsiste, pas même en
+  commentaire. Les expressions GitHub `${{ … }}` du modèle ne sont pas des champs : elles restent
+  telles quelles (`concurrency`, extraction de la tête, « Fusion explicite du trunk »).
+  Retirer le commentaire d'une étape supprimée, et nommer le job d'après ses étapes réelles.
+- Remplir `{{SETUP_STEPS}}` avec l'action de mise en place officielle de l'écosystème, qui
+  provisionne la version du **runtime** épinglée dans « runtime + version » (`actions/setup-node`,
+  `astral-sh/setup-uv`, `actions/setup-go`, `actions/setup-java`…).
 - Remplir `{{SERVICES}}` depuis « services requis en CI », ou retirer le bloc s'il n'y en a pas.
-- **Conserver le garde `if:` et le type `ready_for_review`.** Ils forment une paire : le garde
-  empêche la CI de tourner sur les PR en draft (que `cycle-pr` ouvre avant tout code), et le type
-  `ready_for_review` est ce qui la déclenche au passage en ready. Retirer l'un sans l'autre donne
-  soit une CI qui ne tourne jamais, soit une CI qui tourne sur tous les commits de développement.
+- Au-dessus de l'étape `Audit`, écrire en commentaire le seuil de blocage et sa raison.
+- **Épingler chaque `uses:` par empreinte de commit** — ceux du modèle (`{{ACTION_SHA}} #
+  {{ACTION_VERSION}}`) comme ceux de `{{SETUP_STEPS}}`, sur la dernière version publiée de
+  l'**action**, pré-versions exclues. L'empreinte se résout à la source, jamais de mémoire :
+  `git ls-remote --tags --sort=-v:refname https://github.com/<owner>/<repo>.git` — le dépôt,
+  pas le sous-dossier d'une action comme `github/codeql-action/init` ; pour une étiquette
+  annotée, la ligne `^{}` donne le commit. Le commentaire porte l'étiquette **la plus
+  précise** de ce commit (`v7.0.1`, pas `v7`) : Dependabot ne réécrit qu'un commentaire dont
+  l'étiquette pointe encore sur le commit épinglé. Une étiquette peut être déplacée par qui
+  prend la main sur le dépôt de l'action ; une empreinte non (GitHub, « Secure use reference »).
+  Empreintes et étiquettes sont relevées par le `releveur` (« Délégation »).
+- **Conserver `permissions: contents: read`** en tête : le jeton par défaut d'un dépôt peut être
+  bien plus large. Un job qui doit écrire élève ses droits à son niveau, jamais le workflow.
+- **Conserver le garde `if:` et `ready_for_review`.** Le garde saute toute PR en draft, quel que
+  soit l'événement — ouverture, push, réouverture —, et `ready_for_review` figure dans les `types`
+  du `pull_request` : une draft n'a aucun run, le premier part au passage en ready (`cycle-pr`
+  Étape 5), puis chaque push en lance un. La forge tient la règle, aucune session n'a à se la
+  rappeler à chaque push ; un rouge de plateforme se voit au passage en ready, après la relecture
+  — le prix assumé. Sans `ready_for_review`, une PR sortie du draft resterait sans run jusqu'à son
+  prochain push.
+- **Donner une horloge aux portes qui lisent une base d'avis** — audit des dépendances, scan
+  d'images : leur verdict change sans commit, quand un avis se publie. Ajouter au `on:` un
+  déclencheur `schedule` quotidien et `workflow_dispatch`, réservés à ces portes : toute étape ou
+  job dont aucune d'elles ne dépend — lint, typecheck, tests, publication, déploiement — porte un
+  `if:` qui écarte ces deux déclencheurs ; checkout, mise en place, installation et construction
+  de ce que le scan lit restent. Sans horloge, un avis n'est vu qu'au run suivant d'une PR
+  quelconque, qui hérite d'un rouge hors de son sujet — deux fois en deux jours.
+  `workflow_dispatch` éprouve ce chemin sans attendre un jour ; `schedule` ne part que de la
+  branche par défaut, et GitHub le désactive dans un dépôt public resté 60 jours sans activité
+  (doc GitHub Actions : « Troubleshooting workflows », « Disabling and enabling a workflow »).
+  Sans porte d'avis dans la config, rien à ajouter.
 
-Montrer le `ci.yml` généré avant de l'écrire.
+Puis l'`executant` génère `.github/dependabot.yml` depuis `template/.github/dependabot.yml` : les
+empreintes du `ci.yml` n'avancent que si Dependabot les tient, et le modèle porte déjà
+l'écosystème `github-actions`. Ajouter une entrée par écosystème de la stack — celui du
+gestionnaire de paquets déclaré, `docker` si un `Dockerfile` ou un `Containerfile` existe,
+`docker-compose` pour les fichiers Compose —, copiée de l'entrée modèle avec le `directory`
+de son manifeste, puis retirer le bloc `{{ECOSYSTEMES_STACK}}`. Pour `docker`, une entrée **par
+dossier de Dockerfile**, jamais une entrée à `directories` : tant qu'une PR de groupe est
+ouverte, Dependabot n'examine plus aucun dossier de son entrée, et une image peut rester des
+semaines sans proposition. Dependabot diffère un groupe quand une PR ouverte porte le même nom
+de groupe et que ses dossiers sont inclus dans ceux de l'entrée — une PR sans dossier enregistré
+compte comme incluse (`find_existing_group_pr`, `updater/lib/dependabot/updater/
+group_update_creation.rb` de dependabot-core, lu le 2026-10-18).
+Les valeurs de `package-ecosystem` se lisent dans la référence des options, pas de mémoire — le
+`releveur` en cite le passage :
+https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+
+**Images de base** — le skill ne réécrit pas les `FROM`, il signale à l'utilisateur ceux qui
+ne suivent pas la forme `<image>:<étiquette la plus précise>@sha256:<empreinte>`
+(`python:3.12.14-slim@sha256:…`). Dependabot propose la plus haute version stable publiée,
+mineure comprise (`3.14` s'il y en a une) : si la version du runtime est épinglée ailleurs
+(`.python-version`, `.nvmrc`…), ajouter à l'entrée `docker` de cette image — ou
+`docker-compose`, pour une image citée dans un fichier Compose — un `ignore` des montées
+`version-update:semver-major` et
+`version-update:semver-minor` de cette image : changer de runtime est une décision du projet, et
+la PR échouerait sur l'épingle. Chaque correctif (`3.12.15`) arrive alors en PR, étiquette et
+empreinte ensemble ; sous cet `ignore`, une étiquette sans correctif (`3.12`) n'avancerait que
+par un rafraîchissement d'empreinte, que Dependabot peut ne pas proposer.
 
 **Runtime épinglé — une version, des fournisseurs.** Si le profil déclare un gestionnaire de
 version (FVM, pyenv, nvm, asdf, mise…), séparer *quelle version* de *qui la fournit* :
@@ -218,31 +361,43 @@ version (FVM, pyenv, nvm, asdf, mise…), séparer *quelle version* de *qui la f
 - La CI **surcharge la variable** et provisionne le runtime avec l'action qui lit le **même**
   fichier d'épinglage — jamais un canal indépendant (`channel: stable` flottant) : deux mécanismes
   de provisionnement pour la même version divergent silencieusement.
-- À la génération, vérifier qu'aucune recette n'invoque le binaire nu d'un runtime épinglé, et
-  simuler la résolution des deux environnements.
+- À la génération, le `releveur` vérifie qu'aucune recette n'invoque le binaire nu d'un runtime
+  épinglé, et simule la résolution des deux environnements.
 
-**`.gitignore` — généré depuis le profil, puis testé.** Générer le fichier à partir des **chemins
+**Valider les deux fichiers** contre leur schéma — `amorcage.py valide <fichier> --schema
+vendor.github-workflows` pour le `ci.yml`, `--schema vendor.dependabot` pour le `dependabot.yml`,
+le script validant une copie temporaire en `.yml` —, puis les montrer à l'utilisateur.
+
+**`.gitignore` — généré depuis le profil, puis testé.** L'`executant` le génère depuis les **chemins
 déclarés** (une section par langage présent, motifs indépendants de la profondeur `**/` dès qu'un
 paquet vit hors racine), jamais d'un gabarit mono-paquet dont les motifs sont ancrés à la racine.
-Puis **tester mécaniquement** avec `git check-ignore` sur une liste de chemins fabriqués depuis le
-profil : ceux qui doivent être exclus, et les lockfiles/sources qui doivent rester suivis. Un
-fichier de motifs ne se relit pas, il se teste.
+Puis **tester mécaniquement** avec `amorcage.py ignore --exclus <chemin> … --suivis <chemin> …`
+sur une liste de chemins fabriqués depuis le profil : ceux qui doivent être exclus, et les
+lockfiles/sources qui doivent rester suivis ; **un dossier absent se nomme avec sa barre finale**
+(`node_modules/`) ou par un chemin qu'il contient. Un fichier de motifs ne se relit pas, il se
+teste.
 
-### 8. Déployer les skills MAISON et leurs commandes
+### 8. Déployer les skills maison et les skills embarqués
 
-Copier les skills de la pipeline depuis `boilerplate/skills/` vers **`.claude/skills/`** et
-**`.agents/skills/`** du projet :
+`copie` (étape 7) a copié les skills de la pipeline de `boilerplate/skills/` vers
+**`.claude/skills/`** du projet :
 
-`init-projet`, `vers-prd`, `vers-issues`, `triage`, `interroge-moi`, `cycle-pr`, `repercussions`,
-`pr-paralleles`, `plan-qa`, `execution-qa`, `bug-vers-issue`.
+`init-projet`, `vers-prd`, `vers-issues`, `triage`, `interroge-moi`, `cycle-pr`, `contradiction`,
+`repercussions`, `pr-paralleles`, `plan-qa`, `execution-qa`, `bug-vers-issue`, `audit-spec-ui`,
+`schema-architecture`.
 
-Chaque skill a une **commande homonyme** dans `template/.claude/commands/` (`/triage`, `/cycle-pr`,
-`/plan-qa`…), copiée à l'étape 7. Ce sont des **wrappers fins** : elles ne dupliquent pas le
-process, elles invoquent le skill en lui passant `$ARGUMENTS`. La source de vérité reste le
-`SKILL.md`.
+Et les skills publics que `boilerplate/skills/` embarque, activés par `CLAUDE.md` (« Minimalisme »,
+« Observation continue ») : `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`,
+`ponytail-gain`, `ponytail-help`, `task-observer`. L'étape 9 ne les réinstalle pas.
 
-**Un skill retiré du projet ⇒ sa commande aussi.** Après la copie, vérifier qu'il reste exactement
-une commande par skill déployé — une commande orpheline pointe vers un skill inexistant.
+Chaque skill s'invoque par `/<nom>` (`/triage`, `/cycle-pr`, `/plan-qa`…) : c'est le skill
+lui-même qui crée la commande, et son `argument-hint` vit dans le frontmatter du `SKILL.md`.
+**Jamais de fichier de commande homonyme** dans `.claude/commands/` : Claude Code charge le skill
+et ignore la commande (doc `skills`, table « Same name in / Which one runs »), et tout ce que la
+commande porterait — rappels, `argument-hint` — serait perdu en silence.
+
+**Un skill retiré du projet ⇒ aucun fichier `.claude/commands/<nom>.md` à son nom** : plus masqué
+par le skill, il s'exécuterait et renverrait vers un skill inexistant.
 
 ### 9. Repérer les automatisations utiles, puis installer les skills publics
 
@@ -263,11 +418,13 @@ l'annuaire des plugins et **continuer sans lui** plutôt que de bloquer l'amorç
    2. `npx skills find <langage>`, `<framework>`, `testing` — recherche brute par mot-clé ;
    3. le catalogue https://skills.sh/ à la main.
 
-   Ne **jamais** proposer un set en dur : un projet Go n'a rien à faire avec des skills Django.
-   **Dire en une ligne que le repli a servi**, et que relancer `init-projet` une fois le plugin
-   installé complétera la liste — l'étape 9 se rejoue seule, sans toucher au reste de la config.
+   Ne **jamais** proposer un set en dur : un projet Go n'a rien à faire avec des skills d'un
+   cadriciel Python. **Dire en une ligne que le repli a servi**, et que relancer `init-projet` une
+   fois le plugin installé complétera la liste — l'étape 9 se rejoue seule, sans toucher au reste
+   de la config.
 3. **Présenter en cases à cocher** — l'utilisateur active/désactive chaque ligne. Ne **jamais**
-   rien installer sans confirmation.
+   rien installer sans confirmation. Les skills publics embarqués (étape 8) n'y figurent pas : ils
+   font partie du socle de la pipeline, toujours déployés, jamais retirés.
 4. **Installer** la sélection (vérifier la CLI : `npx skills --version`) :
    `npx skills add <owner/repo> -s <skill> --agent claude-code -y`.
    - **Répéter `-s` pour chaque skill** — la forme `-s a,b,c` séparée par des virgules ne marche pas.
@@ -282,6 +439,9 @@ l'annuaire des plugins et **continuer sans lui** plutôt que de bloquer l'amorç
 5. **Enregistrer** la sélection dans la section « Skills du projet » de
    `.claude/pipeline.config.md` — **et les candidats écartés avec leur raison**, sinon la passe
    suivante les repropose.
+6. **Finaliser `CLAUDE.md`** — l'`executant` (« Délégation »), sur le chemin que la session lui
+   donne : remplacer `{{CHEMIN_JOURNAL_OBSERVATIONS}}` par un chemin **stable hors du dépôt** —
+   `~/.claude/projects/<projet>/skill-observations/log.md` — jamais relatif au répertoire courant.
 
 ### 10. Installer les serveurs MCP utiles (context7)
 
@@ -292,15 +452,18 @@ context7 qui, lui, est installé dans tous les cas.
 deviner de mémoire ou de la chercher sur le web — c'est un **gain de tokens** direct, d'autant plus
 utile que la stack s'appuie sur des libs qui évoluent vite.
 
-1. Vérifier s'il est déjà présent : `claude mcp list` (idempotent — ne pas réinstaller si listé).
-2. Sinon, l'ajouter (transport HTTP distant, portée utilisateur, sans clé — suffisant, débit
-   limité) :
+1. `amorcage.py mcp context7 https://mcp.context7.com/mcp` (« Délégation ») : rien à faire si
+   `claude mcp list` le liste déjà ; sinon il l'ajoute — transport HTTP distant, portée
+   utilisateur, sans clé : suffisant, débit limité —, puis relit la liste.
+2. Pour référence, la commande qu'il lance, puis celles qui restent au mainteneur :
 
    ```
    claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp
    ```
 
-   Pour un débit plus élevé, une clé (gratuite sur `context7.com/dashboard`) se passe par en-tête.
+   Pour un débit plus élevé, une clé (gratuite sur `context7.com/dashboard`) se passe par en-tête :
+   **ce geste reste au mainteneur, qui tape lui-même la commande** (`contraintes.md`, « Jamais
+   d'information dérivée d'un secret »).
    **Ne jamais la committer** : la garder en portée `user` (config locale hors dépôt), ou via
    variable d'environnement si on préfère `--scope project` (`.mcp.json` versionné) :
 
@@ -315,9 +478,20 @@ utile que la stack s'appuie sur des libs qui évoluent vite.
 
 ### 11. Vérifier que les commandes déclarées fonctionnent
 
-Avant de committer, lancer réellement les commandes `lint`, `typecheck` et `test` de la config.
+Avant de committer, le `releveur` (« Délégation ») lance réellement `test` et chaque commande des
+« gates bloquants en CI » de la config, et rend le verdict de chacune — code de sortie et sortie
+brute — dans un fichier.
 Une commande déclarée mais fausse est pire qu'absente : elle casse `cycle-pr` et la CI au premier
 usage. Corriger la config si l'une échoue pour cause d'erreur de saisie.
+
+**Projet sans code encore** : il n'y a rien à lancer. Enregistrer les commandes cibles avec le
+marqueur `# non vérifiée`, et **ne générer ni `ci.yml` ni `dependabot.yml`** : un workflow
+committé avant le code qu'il vérifie est rouge dès son premier run (`uv sync` sans manifeste),
+contre la règle « aucun commit cassé ». Le marqueur est
+l'engagement : `cycle-pr` le lit à son Étape 1, et la première PR de code rejoue la génération
+CI et Dependabot de l'étape 7 — paragraphe « Runtime épinglé » compris — et cette
+vérification, puis retire les marqueurs. Cette première PR de code est une **session `cycle-pr`
+distincte** (« Délégation ») : celle-ci ne la mène pas.
 
 Deux pièges de diagnostic à cette étape :
 
@@ -332,36 +506,53 @@ Deux pièges de diagnostic à cette étape :
 
 ### 12. Commit d'amorçage
 
-D'abord vérifier qu'aucun fichier suivi ne viole les règles d'ignore — `.gitignore` n'agit pas
-rétroactivement sur des fichiers déjà stagés :
-
-```
-git ls-files -i -c --exclude-standard   # doit sortir vide ; sinon git rm --cached les fichiers listés
-git add -A && git commit -m "chore: amorçage pipeline de dev"
-```
+`amorcage.py commit` (« Délégation ») refuse tant qu'un fichier suivi viole les règles d'ignore —
+`.gitignore` n'agit pas rétroactivement sur des fichiers déjà stagés — et les nomme tous : les
+sortir de l'index (`git rm --cached`), puis le relancer. Sinon il commite
+`chore: amorçage pipeline de dev`, puis relit.
 
 ### 13. Récapituler
 
 Afficher : dépôt GitHub, profil du projet retenu (stack + commandes + domaines), labels créés, CI
-générée, skills maison déployés, skills publics installés, context7 disponible, et les prochaines
-étapes (`vers-prd` ou `vers-issues` pour démarrer la planification).
+et Dependabot générés — ou reportés à la première PR de code, projet sans code (étape 11) —,
+skills maison déployés, skills publics installés, context7 disponible, et les prochaines
+étapes : `vers-prd` ou `vers-issues` pour démarrer la planification, que la session **propose**
+en sessions distinctes (« Délégation »), jamais enchaînées dans celle-ci. Elles démarrent avec
+`use_worktree: false` : leur seule écriture de dépôt, l'archive de `vers-prd`, passe par son
+`executant` en isolation `worktree`.
 
 ## Checklist finale
 
-- [ ] git + remote GitHub en place, branche `main`
+Projet sans code encore : les cases de la CI, de Dependabot et des commandes restent ouvertes
+jusqu'à la première PR de code, qui les coche (étape 11).
+
+- [ ] git + remote GitHub en place, branche `main` (`depot init`, `depot create`)
 - [ ] profil du projet confirmé par l'utilisateur (aucune valeur devinée en silence)
 - [ ] `.claude/pipeline.config.md` écrit, sans placeholder résiduel
-- [ ] labels manquants créés dans GitHub
-- [ ] `CLAUDE.md` + `.claude/rules/` + `settings.json` + `CONTRIBUTING.md` copiés
-- [ ] `ci.yml` généré depuis les commandes réelles, sans `{{PLACEHOLDER}}` ni étape `n/a`
-- [ ] skills maison déployés dans `.claude/skills/` et `.agents/skills/`
-- [ ] `.claude/commands/` copié — exactement une commande par skill déployé, aucune orpheline
+- [ ] projet sans code seulement : chaque commande de la config marquée `# non vérifiée` (étape 11)
+- [ ] labels manquants créés dans GitHub (`label create --mapping`)
+- [ ] `CLAUDE.md` + `.claude/rules/` + `.claude/agents/` + `settings.json` + `CONTRIBUTING.md`
+      copiés (`copie`)
+- [ ] `CLAUDE.md` finalisé (étape 9) : sans `{{CHEMIN_JOURNAL_OBSERVATIONS}}` résiduel
+- [ ] section « Sources de vérité » renseignée (au minimum : les issues ouvertes)
+- [ ] `ci.yml` généré depuis les commandes réelles, sans champ `{{PLACEHOLDER}}` ni étape `n/a` (les expressions GitHub `${{ … }}` restent)
+- [ ] chaque `uses:` du `ci.yml` épinglé par empreinte + `# <étiquette la plus précise>` ; `permissions: contents: read` en tête
+- [ ] portes à base d'avis (audit, scan) : `schedule` quotidien et `workflow_dispatch`, réservés à elles et à ce dont elles dépendent
+- [ ] `.github/dependabot.yml` généré (`github-actions` + écosystèmes de la stack)
+- [ ] `ci.yml` et `dependabot.yml` validés contre leur schéma (`valide`)
+- [ ] skills maison et skills publics embarqués (`ponytail*`, `task-observer`) déployés dans `.claude/skills/` (`copie`)
+- [ ] aucun fichier dans `.claude/commands/` au nom d'un skill déployé (il serait ignoré), ni d'un
+      skill maison retiré (il s'exécuterait)
 - [ ] skills publics cochés installés (choisis d'après la stack, pas d'un set en dur)
-- [ ] serveur MCP context7 disponible (`claude mcp list`)
-- [ ] commandes `lint` / `typecheck` / `test` vérifiées en local
-- [ ] commit d'amorçage fait
+- [ ] serveur MCP context7 disponible (`mcp`)
+- [ ] `test` et commandes des gates bloquants en CI vérifiées en local
+- [ ] commit d'amorçage fait (`commit`)
 
 ## Note pour les autres skills
 
 Quand un skill a besoin du dépôt, du vocabulaire de labels, des commandes ou des domaines, il lit
-`.claude/pipeline.config.md`. S'il est absent ou incomplet, lancer `init-projet`.
+`.claude/pipeline.config.md`. S'il est absent ou incomplet, le skill **s'arrête** et propose une
+session `init-projet` distincte (protocole : `.claude/skills/cycle-pr/references/sessions-liees.md`)
+— il ne l'enchaîne pas dans sa propre session. Absent, c'est un amorçage, `use_worktree: false` :
+il écrit à la racine du projet, qui n'est peut-être pas encore un dépôt git ; incomplet, une
+reconfiguration, `use_worktree: true` : elle écrit sur une branche, par une PR.
