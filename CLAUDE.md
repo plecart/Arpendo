@@ -149,10 +149,11 @@ s'invoquent que dans le cadre ci-dessous, jamais par matching de description :
 
 ## Observation continue (`task-observer`)
 
-Invoquer le skill `task-observer` **sur demande du mainteneur** — jamais d'office au début d'un
-cycle de PR, d'un audit ou d'une passe de spec ; son coût résident se paie à chaque tour.
-**Seule une session** l'invoque et tient le plafond ci-dessous ; un sous-agent remonte ses
-observations candidates dans son rapport, et la session qui l'a lancé décide de les consigner.
+Le skill `task-observer` porte `disable-model-invocation: true` : **seul le mainteneur le lance**,
+en tapant `/task-observer` — jamais d'office au début d'un cycle de PR, d'un audit ou d'une passe
+de spec ; son coût résident se paie à chaque tour. **Seule la session** où il a été lancé tient le
+plafond ci-dessous ; un sous-agent remonte ses observations candidates dans son rapport, et la
+session qui l'a lancé décide de les consigner.
 
 **Seuil de consignation — haut.** Ne consigner que ce qui changerait le comportement d'un skill :
 une règle violée de façon répétée, une correction de l'utilisateur qui se généralise, un manque
@@ -253,7 +254,9 @@ nettoyage — vit dans `.claude/skills/cycle-pr/references/sessions-liees.md`, s
 ## Skills de la pipeline
 
 Chaque skill s'invoque par `/<nom>` (`/triage`, `/cycle-pr`, `/plan-qa`…) ou se déclenche
-automatiquement sur sa description.
+automatiquement sur sa description — sauf les six qui portent `disable-model-invocation: true`
+(`task-observer`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`,
+`i-have-adhd`) : seul le mainteneur les lance, par `/<nom>`.
 
 | Commande | Rôle |
 |---|---|
