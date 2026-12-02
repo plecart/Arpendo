@@ -37,7 +37,7 @@ default:
 # ─── Agrégats — ce que la CI et `cycle-pr` appellent ───────────────────────────
 
 install: install-api install-app
-test: test-api test-app
+test: test-api test-app test-pipeline
 lint: lint-api lint-app
 fmt: fmt-api fmt-app
 fmt-check: fmt-check-api fmt-check-app
@@ -54,6 +54,12 @@ install-api:
 [working-directory('api')]
 test-api:
     uv run pytest --cov=src --cov-fail-under=85
+
+# Les gardes de `.claude/settings.json` (`.claude/tests/`), par le pytest de l'environnement
+# d'`api/` : la pipeline n'a pas de dépendance à elle. Ni service ni `.env`.
+[working-directory('api')]
+test-pipeline:
+    uv run pytest ../.claude/tests
 
 # Une seule cible côté `api/`, pour la boucle TDD de `cycle-pr` ; pendant Flutter : `test-one-app`
 [working-directory('api')]

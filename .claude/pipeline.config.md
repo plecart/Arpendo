@@ -48,6 +48,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - test         : `just test`                  # suite complète
 - test ciblé api : `just test-one <chemin|motif>`     # une seule cible, pour la boucle TDD
 - test ciblé app : `just test-one-app <chemin>`       # chemin relatif à `app/`
+- test pipeline : `just test-pipeline`                # `.claude/tests/`, dans `just test` ; ni service ni `.env`
 - test brut    : `rtk proxy just test`        # sortie du lanceur sans le résumé du hook RTK du poste (cycle-pr 3.2)
 - lint         : `just lint`
 - format       : `just fmt`                   # écrit
@@ -72,7 +73,10 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - seuil de couverture : 85 % côté `api/` (appliqué par `--cov-fail-under=85`) ; `n/a` côté `app/`
 - règles sensibles à la plateforme : poste Windows, CI Linux — casse des chemins et fins de ligne
   (copie de travail en CRLF, `core.autocrlf=true`), vérifiées en CI
-- gates bloquants en CI : lint, format:check, typecheck, build, test — et le job `image`
+- gates bloquants en CI : lint, format:check, typecheck, build, test (dont `test-pipeline`, les
+  gardes de `.claude/settings.json`) ; dans chaque job, le pas « Fusion explicite du trunk »,
+  rouge si la tête ne se fusionne pas sans conflit dans la branche visée ; le job `auteurs`, rouge
+  sur un commit d'auteur Claude ; et le job `image`
   (construction d'`api/Dockerfile`, code non inscriptible par l'utilisateur d'exécution, scan Trivy
   rouge sur une vulnérabilité critique corrigeable — politique verrouillée par #45 —,
   `docker compose config` du compose de production avec `.env.example`, `caddy validate` du
@@ -153,7 +157,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 avant `gh pr ready` si elles dévient. Toute PR qui n'est pas l'œuvre d'un bot porte :
 - **assignee** : son auteur ;
 - **un** label de catégorie : celui de l'issue qu'elle ferme ; sans issue, dérivé du type
-  conventional commit — `feat` / `chore` / `refactor` / `ci` → `enhancement`, `fix` → `bug`,
+  conventional commit — `feat` / `chore` / `refactor` / `ci` / `test` → `enhancement`, `fix` → `bug`,
   `docs` → `documentation` ;
 - **le milestone** du domaine de ses fichiers (section « Périmètre » — le socle couvre la pipeline
   et les documents, aucune PR n'est orpheline).
