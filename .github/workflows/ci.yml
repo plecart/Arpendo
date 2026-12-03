@@ -1,28 +1,48 @@
+# CI d'Arpendo — le modèle du Boilerplate (`init-projet`, étape 7) fusionné avec les jobs du projet.
+#
+# Les commandes sont celles de la section « Commandes du projet » de `.claude/pipeline.config.md`,
+# qui délèguent toutes au `justfile`. Chaque `uses:` est épinglé par l'empreinte de commit de sa
+# version, suivie de son étiquette la plus précise ; Dependabot (écosystème `github-actions`) les
+# monte ensemble. Le garde `if:`, `concurrency` et le pas « Fusion explicite du trunk » se
+# conservent : `cycle-pr` en dépend (Étapes 5 et 7). Tout job ajouté qui tourne sur une PR extrait
+# la tête comme le job `ci`, puis reprend le pas par `*fusion`, comme les jobs `image` et `auteurs`.
+
 name: CI
+
+# Aucune étape n'écrit sur le dépôt : le jeton ne reçoit que la lecture. Le défaut d'un dépôt
+# peut être bien plus large ; un job qui doit écrire élève ses droits à son niveau, jamais le
+# workflow entier.
+permissions:
+  contents: read
 
 on:
   pull_request:
-    # `ready_for_review` est INDISPENSABLE ici : sans lui, aucun événement n'est émis au passage
-    # draft → ready, et la CI ne tournerait jamais sur une PR ouverte en draft (Étape 2 de
-    # `cycle-pr`). Ne pas retirer ce type sans retirer aussi le garde `if:` du job.
+    # `ready_for_review` produit le premier run d'une PR : le garde `if:` des jobs saute toute
+    # draft, et aucun run n'a donc couvert son SHA. `cycle-pr` sort du draft, puis attend ce run
+    # (Étape 5) ; chaque push en lance un autre ; `reopened` relance une PR dont l'événement s'est
+    # perdu, ou dont le trunk a changé la définition du workflow depuis le déclenchement : seul un
+    # événement neuf la relit.
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+
+# Un run par PR, le plus récent : un push qui en suit un autre annule le run encore en cours de la
+# même PR, qui ne vérifiait plus la tête. Sur un push vers `main`, `github.event.pull_request` est
+# vide : le groupe se replie sur le SHA, propre à chaque commit, et rien ne s'annule.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ci:
     name: Lint + Type-check + Test
     runs-on: ubuntu-latest
 
-    # Pas de CI tant que la PR est en draft.
-    #
-    # `cycle-pr` ouvre la PR AVANT d'écrire la moindre ligne de code (Étape 2), pour rendre le
-    # travail visible comme « en cours ». Sans ce garde, chaque push de développement
-    # déclencherait un run complet sur du code volontairement incomplet.
-    #
-    # C'est sans risque dans cette pipeline : les étapes 3.2 et 3.4 imposent une suite verte en
-    # local avant chaque commit, donc aucun commit cassé n'entre dans l'historique. La CI reprend
-    # au `gh pr ready` (Étape 5) et sur chaque push suivant.
+    # Aucune PR en draft ne tourne, quel que soit l'événement — ouverture, push, réouverture : une
+    # draft change à chaque commit, et la CI ne paie un run que là où son verdict peut tenir — au
+    # passage en ready, puis à chaque push. Un rouge propre à la plateforme cible se voit donc au
+    # passage en ready, après la relecture (`cycle-pr`, Étape 4) : le prix assumé. Une PR ouverte
+    # prête — un bot de dépendances, une branche déjà écrite — tourne dès l'ouverture.
     #
     # La condition sur `event_name` est nécessaire : sur un push vers `main`, l'objet
     # `pull_request` n'existe pas.
@@ -72,22 +92,65 @@ jobs:
           --health-retries 5
 
     steps:
-      - uses: actions/checkout@v7
+      # Sur une PR, la tête, que le pas suivant fusionne au trunk courant ; sur un push vers `main`,
+      # le commit poussé, et rien ne se fusionne.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      # La fusion explicite du trunk, écrite ici en entier sous l'ancre `fusion`, que tout autre job
+      # d'une PR reprend par `*fusion` (doc GitHub « Reusing workflow configurations ») ; une ancre
+      # ne vaut que dans son fichier. La référence de fusion de la forge est calculée au
+      # déclenchement, et un `gh run rerun` la réutilise : fusionnée ici, la tête l'est au trunk du
+      # moment, et la trace dit lequel à `porte-merge.py trunk` (`cycle-pr` Étape 7). Elle vit dans
+      # la définition du workflow, que le run lit à son commit, jamais dans l'arbre extrait : une
+      # action locale se lirait dans la tête, qu'une PR ouverte avant elle ne porte pas.
+      #
+      # Le trunk est la branche que la PR vise — une PR de lot vise la branche d'intégration de son
+      # issue —, lue dans `refs/remotes/origin/`, que le clone complet écrit pour chaque branche
+      # (`getRefSpecForAllHistory` d'`actions/checkout`, lu le 2026-11-08). Branche et tête passent
+      # par l'environnement, jamais développées dans le script.
+      #
+      # Le runner n'a pas d'identité git : le commit prend celle du robot d'Actions. `--quiet` : le
+      # résumé de la fusion, un nom de fichier par ligne, ne s'écrit pas — un fichier nommé comme la
+      # trace l'imiterait ; un conflit s'écrit quand même. Une tête que le trunk contient déjà ne
+      # construit rien, et `merge` sort pourtant en 0 : le pas échoue plutôt que de donner un commit
+      # du trunk pour une fusion. La trace, en dernier, relit les parents du commit et nomme le
+      # `GITHUB_SHA` du run, la référence de fusion dont il a lu cette définition, qu'un
+      # `gh run rerun` garde : une ligne destinée à `porte-merge.py trunk`, et aucune ligne du
+      # script, que le journal recopie, ne commence par son préfixe — celle qui l'écrit commence
+      # par `printf`.
+      - &fusion
+        name: Fusion explicite du trunk
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          TRUNK: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git checkout --quiet --detach "refs/remotes/origin/$TRUNK"
+          trunk=$(git rev-parse HEAD)
+          if ! git -c 'user.name=github-actions[bot]' -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' merge --no-ff --quiet -m "Merge $HEAD_SHA into $trunk" "$HEAD_SHA"; then
+            echo "::error::La tête $HEAD_SHA ne se fusionne pas sans conflit dans origin/$TRUNK ($trunk). Fichiers en conflit : $(git diff --name-only --diff-filter=U | paste -sd ' ' -)"
+            exit 1
+          fi
+          if [ "$(git rev-parse HEAD)" = "$trunk" ]; then
+            echo "::error::La tête $HEAD_SHA est déjà dans origin/$TRUNK ($trunk) : rien à fusionner."
+            exit 1
+          fi
+          printf 'Fusion explicite : %s Merge %s into %s (workflow %s)\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^2)" "$(git rev-parse HEAD^1)" "$GITHUB_SHA"
 
       # Versions d'actions tenues à jour par Dependabot (cadrage §13.11).
-      #
-      # Version exacte, pas de majeur flottant : `setup-uv` ne publie plus de tag `vN` depuis
-      # sa v8 (« Remove update-major-minor-tags workflow »). `@v10` n'existe pas et fait échouer
-      # le workflow avant la première étape. Dependabot monte ce tag exact comme un autre.
       - name: Setup uv + Python
-        uses: astral-sh/setup-uv@v10.0.1
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           # Aucune version de Python ici : `uv sync` (recette `install-api`) lit
           # `api/.python-version`, source unique, et installe l'interpréteur qu'il faut.
           enable-cache: true
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           # Source unique de la version, partagée avec le poste de dev (cf. `env` du job).
           # Pas de `channel:` ici : il serait une seconde déclaration concurrente de `.fvmrc`.
@@ -96,7 +159,7 @@ jobs:
           pub-cache: true
 
       - name: Setup just
-        uses: extractions/setup-just@v4
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
 
       - name: Install
         run: just install
@@ -164,7 +227,14 @@ jobs:
       IMAGE: arpendo-api:ci
 
     steps:
-      - uses: actions/checkout@v7
+      # La tête fusionnée au trunk courant, comme le job `ci` : l'image se construit sur ce qui
+      # sera mergé.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - *fusion
 
       # L'image que `just up` construit sur le poste, bâtie ici pour être éprouvée — le job `ci`
       # teste le paquet depuis le runner, jamais depuis l'image.
@@ -183,18 +253,16 @@ jobs:
       # parce que `exit-code` s'applique à toutes les gravités affichées : le premier montre tout
       # sans jamais bloquer, le second ne montre que ce qui bloque. Politique verrouillée au triage
       # de #45 : rouge sur une CRITICAL **corrigeable** seulement — une critique sans correctif
-      # amont laisserait la PR rouge sans geste possible. Version exacte de l'action : comme
-      # `setup-uv`, elle ne publie aucun tag de majeure (`v0` n'existe pas) ; Dependabot la monte.
-      # La base de vulnérabilités est mise en cache par l'action entre les deux appels et d'un run
-      # à l'autre.
+      # amont laisserait la PR rouge sans geste possible. La base de vulnérabilités est mise en
+      # cache par l'action entre les deux appels et d'un run à l'autre.
       - name: Rapport de vulnérabilités (toutes gravités, informatif)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.IMAGE }}
           exit-code: "0"
 
       - name: Porte — aucune critique corrigeable
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.IMAGE }}
           severity: CRITICAL
@@ -218,3 +286,28 @@ jobs:
             --tmpfs /data:mode=1777 --tmpfs /config:mode=1777 \
             -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" -e API_DOMAIN=localhost \
             "$IMAGE_CADDY" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  auteurs:
+    name: Auteurs — aucun commit d'auteur Claude
+    runs-on: ubuntu-latest
+
+    # Un commit d'auteur Claude entre au panneau des contributeurs une fois mergé, et un hook local
+    # ne couvre pas une session cloud : ce contrôle vaut pour toute PR, d'où que viennent ses
+    # commits. Hors draft, comme le job `ci`.
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+
+    steps:
+      # Le pas de fusion combine la tête de la PR (`HEAD^2`) au trunk courant (`HEAD^1`), et
+      # `HEAD^1..HEAD^2` lit ses commits.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - *fusion
+
+      - name: Refuser un auteur Claude
+        shell: bash
+        run: |
+          commits=$(git log --no-mailmap -i -F --author='<noreply@anthropic.com>' --format='%h %s' HEAD^1..HEAD^2)
+          if [ -n "$commits" ]; then echo "$commits"; exit 1; fi

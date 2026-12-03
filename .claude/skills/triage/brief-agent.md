@@ -1,6 +1,6 @@
 # Rédiger des briefs d'agent
 
-Un brief d'agent est un commentaire structuré publié sur une issue GitHub lorsqu'elle passe à `ready-for-agent`. C'est la spécification de référence à partir de laquelle un agent AFK travaillera. Le corps de l'issue original et la discussion constituent le contexte — le brief d'agent est le contrat.
+Un brief d'agent est un commentaire structuré publié sur une issue GitHub, par `brief write` de `.claude/skills/cycle-pr/scripts/ecriture-relue.py`, lorsqu'elle passe à `ready-for-agent`. C'est la spécification de référence à partir de laquelle un agent AFK travaillera. Le corps de l'issue original et la discussion constituent le contexte — le brief d'agent est le contrat.
 
 ## Principes
 
@@ -19,9 +19,10 @@ L'issue peut rester en `ready-for-agent` pendant des jours ou des semaines. Le c
 Le brief est le contrat que `cycle-pr` exécute — le corps de l'issue et sa discussion ne sont que
 le contexte. Quand une réconciliation post-merge (`repercussions`), un amendement de spec ou une
 décision falsifie une ligne du brief, le brief est **amendé dans le même geste** : édition en place
-du commentaire existant, jamais un second brief concurrent, jamais un correctif qui ne toucherait
-que le corps de l'issue. Une entrée de journal qui dit « pas celui cité dans le brief » sans que le
-brief change laisse deux specs en contradiction — et c'est la fausse qu'on exécute.
+du commentaire existant par `brief write`, jamais un second brief concurrent, jamais un correctif
+qui ne toucherait que le corps de l'issue. Une entrée de journal qui dit « pas celui cité dans le
+brief » sans que le brief change laisse deux specs en contradiction — et c'est la fausse qu'on
+exécute.
 
 ### Comportemental, pas procédural
 
@@ -38,6 +39,19 @@ L'agent doit savoir quand il a terminé. Chaque brief d'agent doit comporter des
 
 - **Bon :** « Lancer `gh issue list --label needs-triage` retourne les issues passées par la classification initiale »
 - **Mauvais :** « Le triage doit fonctionner correctement »
+
+Deux formes de critère ne sont vérifiables que si elles portent de quoi se reproduire :
+
+- **Un dénombrement porte sa population et la commande qui la recense** — « <N> <éléments> —
+  population : <ce qui est compté>, commande : <ce qui les recense> ». Sans elles, le chiffre ne
+  se vérifie pas, il se croit : « 29 fichiers identiques », répété dans quatre lots, ne se
+  reproduisait sur aucune population, et chaque lot héritait d'une base fausse. `cycle-pr`
+  reproduit un tel chiffre à son Étape 1.
+- **Un critère qui décrit une sortie donne la valeur attendue sur une entrée nommée** — « sur un
+  transcript de 12 h dont 10 h d'absence, la réactivité vaut 13 %, pas 2 % » —, pas seulement la
+  règle de calcul. Sans valeur attendue, le critère se déclare tenu par l'auteur du code, dont les
+  tests assèrent ce que le code calcule : seule la sortie produite sur l'entrée nommée le confronte
+  à ce que le critère demandait.
 
 ### Limites de périmètre explicites
 
@@ -58,7 +72,11 @@ la décision avec sa preuve (« compile et mesuré à X »), jamais « se résou
 
 ### Rédiger les décisions verrouillées
 
-Des règles de rédaction, chacune née d'un brief qui a fait dérailler une session :
+Les « Décisions verrouillées » du brief reprennent la section « Décisions » du corps de l'issue,
+qu'y écrit la session d'interrogatoire (`interroge-moi`, « Consigner les décisions ») — ou, pour
+une issue interrogée avant que la section « Décisions » existe, ses « Décisions verrouillées »
+consignées en commentaire, jamais des notes de triage (`triage`, étape 4, « Déjà interrogée »).
+Des règles de rédaction :
 
 - **Une décision négative nomme ce qui survit au rejet.** Quand l'option rejetée est une
   *combinaison*, « écarté : X seul » est ambigu — écrire « écarté : X **sans** Y ; X reste
@@ -68,8 +86,9 @@ Des règles de rédaction, chacune née d'un brief qui a fait dérailler une ses
   de la forme « les X qui viennent de Y ne bougent pas » est accompagnée de la liste exhaustive
   de ces X, obtenue en cherchant dans Y **au moment du triage** — jamais reprise d'une liste
   écrite dans un document tiers, jamais de mémoire.
-- **Un découpage en lots se valide par ses tests.** Avant d'écrire « si > N fichiers, découper :
-  (1) … ; (2) … », répondre pour chaque lot : « avec quoi ses tests tournent-ils ? ».
+- **Un découpage en lots se valide par ses tests.** Il naît d'un motif, jamais d'une taille
+  (`.claude/rules/taille-pr.md`, point 3) ; avant d'écrire « lots : (1) … ; (2) … », répondre
+  pour chaque lot : « avec quoi ses tests tournent-ils ? ».
   L'infrastructure qui fait tourner les tests (schéma, compose, fixtures) va dans le premier lot
   ou dans un lot antérieur à ses consommateurs.
 - **Un critère qui exige une preuve nomme son canal.** Pour des preuves visuelles (« captures en
@@ -95,6 +114,8 @@ Des règles de rédaction, chacune née d'un brief qui a fait dérailler une ses
 ```markdown
 ## Brief d'agent
 
+> *Généré par IA pendant le triage.*
+
 **Catégorie :** bug / enhancement
 **Résumé :** description en une ligne de ce qui doit se passer
 
@@ -110,6 +131,9 @@ Sois précis sur les cas limites et les conditions d'erreur.
 - `NomDuType` — ce qui doit changer et pourquoi
 - type de retour de `nomDeFonction()` — ce qu'elle retourne actuellement vs ce qu'elle devrait retourner
 - forme de la config — toute nouvelle option de configuration nécessaire
+
+**Décisions verrouillées :**
+- Décision 1, reprise de l'interrogatoire (« Rédiger les décisions verrouillées »)
 
 **Critères d'acceptation :**
 - [ ] Critère 1 précis et testable
@@ -127,6 +151,8 @@ Sois précis sur les cas limites et les conditions d'erreur.
 
 ```markdown
 ## Brief d'agent
+
+> *Généré par IA pendant le triage.*
 
 **Catégorie :** bug
 **Résumé :** La troncature de description de skill coupe en plein mot, produisant une sortie cassée
@@ -162,6 +188,8 @@ et ajouter « ... » pour indiquer la troncature.
 
 ```markdown
 ## Brief d'agent
+
+> *Généré par IA pendant le triage.*
 
 **Catégorie :** enhancement
 **Résumé :** Ajouter la prise en charge du répertoire `.out-of-scope/` pour suivre les demandes de fonctionnalités rejetées

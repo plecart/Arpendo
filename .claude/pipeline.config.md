@@ -48,10 +48,13 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - test         : `just test`                  # suite complète
 - test ciblé api : `just test-one <chemin|motif>`     # une seule cible, pour la boucle TDD
 - test ciblé app : `just test-one-app <chemin>`       # chemin relatif à `app/`
+- test pipeline : `just test-pipeline`                # `.claude/tests/`, dans `just test` ; ni service ni `.env`
+- test brut    : `rtk proxy just test`        # sortie du lanceur sans le résumé du hook RTK du poste (cycle-pr 3.2)
 - lint         : `just lint`
 - format       : `just fmt`                   # écrit
 - format:check : `just fmt-check`             # vérifie sans écrire
 - typecheck    : `just typecheck`             # `mypy --strict` sur `api/src/` et `api/tests/`
+- audit        : n/a                          # aucun audit des dépendances ; l'image passe le scan Trivy du job `image`
 - build        : `just build`
 - run local    : `just up`
 - run app      : `just run`                   # app sur l'émulateur/appareil, `--dart-define` depuis le `.env`
@@ -68,7 +71,12 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 
 ## Qualité
 - seuil de couverture : 85 % côté `api/` (appliqué par `--cov-fail-under=85`) ; `n/a` côté `app/`
-- gates bloquants en CI : lint, format:check, typecheck, build, test — et le job `image`
+- règles sensibles à la plateforme : poste Windows, CI Linux — casse des chemins et fins de ligne
+  (copie de travail en CRLF, `core.autocrlf=true`), vérifiées en CI
+- gates bloquants en CI : lint, format:check, typecheck, build, test (dont `test-pipeline`, les
+  gardes de `.claude/settings.json`) ; dans chaque job, le pas « Fusion explicite du trunk »,
+  rouge si la tête ne se fusionne pas sans conflit dans la branche visée ; le job `auteurs`, rouge
+  sur un commit d'auteur Claude ; et le job `image`
   (construction d'`api/Dockerfile`, code non inscriptible par l'utilisateur d'exécution, scan Trivy
   rouge sur une vulnérabilité critique corrigeable — politique verrouillée par #45 —,
   `docker compose config` du compose de production avec `.env.example`, `caddy validate` du
@@ -93,8 +101,9 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   - Territoire : `api/src/arpendo_api/domains/territoire/`, `api/src/arpendo_api/worker/`, `app/lib/data/`
   - Carte & rendu : `app/lib/ui/features/carte/`, `app/lib/ui/core/`
   - Flux & notifications : `api/src/arpendo_api/domains/flux/`, `app/lib/ui/features/flux/`
-- zones sensibles (arrêt humain — **la cadence est fixée par `.claude/rules/contraintes.md`**, et
-  elle n'est pas la même pour les deux) : écrans à valider visuellement · authentification
+- zones sensibles (arrêt humain — cadence dans `.claude/rules/contraintes.md`) : écrans à valider
+  visuellement · authentification, **à sa cadence propre : avant chaque commit qui la touche** —
+  ce qu'on y valide se lit dans le diff, pas à l'écran
   — l'arrêt sur les migrations de schéma est levé tant qu'aucun environnement ne porte de données
   réelles ; à réintroduire au premier déploiement
 - hors périmètre : monétisation · analytics produit · iOS (phase 2) · modale « Mes hexagones »
@@ -148,20 +157,21 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 avant `gh pr ready` si elles dévient. Toute PR qui n'est pas l'œuvre d'un bot porte :
 - **assignee** : son auteur ;
 - **un** label de catégorie : celui de l'issue qu'elle ferme ; sans issue, dérivé du type
-  conventional commit — `feat` / `chore` / `refactor` → `enhancement`, `fix` → `bug`,
+  conventional commit — `feat` / `chore` / `refactor` / `ci` / `test` → `enhancement`, `fix` → `bug`,
   `docs` → `documentation` ;
 - **le milestone** du domaine de ses fichiers (section « Périmètre » — le socle couvre la pipeline
   et les documents, aucune PR n'est orpheline).
 Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entrent pas dans la règle.
 
 ## Skills du projet
-- Pipeline maison (12) : `init-projet`, `vers-prd`, `vers-issues`, `triage`, `interroge-moi`,
-  `cycle-pr`, `contradiction`, `repercussions`, `pr-paralleles`, `plan-qa`, `execution-qa`,
-  `bug-vers-issue`
-- Audit maison (1) : `audit-spec-ui` — audit mécanique d'une spec d'interface, issu du journal
-  d'observations (obs 1, 3, 5, 14) ; commande homonyme `/audit-spec-ui`
-- Qualité de code (6) : `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`,
-  `ponytail-gain`, `ponytail-help` — exigé par cadrage §13.10, `ponytail` activé par `CLAUDE.md`
+- Socle de la pipeline (21), copié du Boilerplate (`b0ca9ba`, 2026-11-09) par `amorcage.py copie`
+  d'`init-projet` — chacun s'invoque par `/<nom>`, sans fichier dans `.claude/commands/` :
+  - maison (14) : `init-projet`, `vers-prd`, `vers-issues`, `triage`, `interroge-moi`, `cycle-pr`,
+    `contradiction`, `repercussions`, `pr-paralleles`, `plan-qa`, `execution-qa`,
+    `bug-vers-issue`, `audit-spec-ui`, `schema-architecture`
+  - embarqués (7) : `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`,
+    `ponytail-gain`, `ponytail-help` — exigés par cadrage §13.10, `ponytail` activé par
+    `CLAUDE.md` ; `task-observer`, invoqué sur demande (`CLAUDE.md`, « Observation continue »)
 - Flutter (5) : `flutter-apply-architecture-best-practices`, `flutter-setup-declarative-routing`,
   `flutter-setup-localization`, `flutter-build-responsive-layout`, `flutter-fix-layout-issues`
 - Mapbox (6) : `mapbox-flutter-patterns`, `mapbox-cartography`, `mapbox-token-security`,
@@ -169,7 +179,10 @@ Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entren
   trois derniers sous conditions, voir `CLAUDE.md` (« Carte (Mapbox) et navigation »)
 - Design / UI (4) : `design-system`, `mobile-design`, `game-ui-ux`, `design-motion-principles` —
   un seul par situation, table d'arbitrage dans `CLAUDE.md` (« Design et UI »)
-- Transverses : `task-observer` (activé par `CLAUDE.md`), `find-skills`, `i-have-adhd`
+- Transverses : `find-skills`, `i-have-adhd`, `no-ai-slop` (prose des documents : PRD, cadrage,
+  README, fiche Play Store ; retenu le 01/12/2026)
+- Plugin de l'utilisateur, hors dépôt : `engineering` — un skill par besoin, table dans
+  `CLAUDE.md` (« Plugin `engineering` »)
 - Fourni par le runtime, **non épinglé** : `dataviz` — son `scripts/validate_palette.py` est le
   validateur normatif de la palette (identité visuelle §1.2, §4.3). Absent de `skills-lock.json`.
 - Écartés :
@@ -179,3 +192,10 @@ Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entren
   - `obra/superpowers` — chevauche `cycle-pr` / `pr-paralleles` / `triage` / `interroge-moi`
   - `thedotmack/claude-mem` — doublonne la mémoire native de Claude Code
   - Strix (cadrage §13.10) — agent de pentest, pas un skill ; préproduction, plus tard
+  - `sammcj/agentic-coding` (`writing-documentation-with-diataxis`) — la doc d'Arpendo est
+    normative, `engineering:documentation` couvre le reste ; rangé en amont sous `Skills_disabled`
+    (01/12/2026)
+  - `emilkowalski/skills` (`prototype`) — variantes d'interface en DOM/CSS, inertes sur le client
+    mobile ; l'exploration visuelle vit dans le studio (01/12/2026)
+  - `mattpocock/skills` (`improve-codebase-architecture`) — dépend d'un skill `codebase-design`,
+    d'un `CONTEXT.md` et de `docs/adr/` absents ; socle appelé à être réécrit (01/12/2026)

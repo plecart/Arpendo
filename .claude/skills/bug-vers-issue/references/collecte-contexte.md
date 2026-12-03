@@ -2,11 +2,13 @@
 
 Ce que `bug-vers-issue` doit rassembler avant de rédiger le corps d'une issue. Saute une source si elle est réellement indisponible ; sinon, vérifie-la.
 
-## 1. Contexte de la conversation
+Les commandes de ce fichier sont des lectures, lancées par un `releveur` (SKILL.md, « Délégation ») ; ce qui compte reste à la session.
 
-- La description la plus récente du bug par l'utilisateur, avec ses propres mots.
-- Tout bloc d'**intake d'échec** capturé produit par `execution-qa` — c'est l'entrée de la plus haute qualité. Utilise les champs tels quels ; ne les paraphrase pas.
-- Toute clarification que l'utilisateur a déjà donnée dans ce tour ou les ~10 derniers tours.
+## 1. L'argument et l'intake écrit
+
+- La description du bug passée en argument (mode libre), avec les mots du mainteneur.
+- L'**intake d'échec** écrit, passé en argument (mode piloté par un plan) — c'est l'entrée de la plus haute qualité. Utilise les champs tels quels ; ne les paraphrase pas.
+- Les réponses du mainteneur à l'étape 1 de cette session.
 
 ## 2. Lien vers le plan QA (mode piloté par un plan)
 
@@ -24,7 +26,7 @@ En **mode piloté par un plan** : le bloc par issue dans le plan nomme la ou les
 En **mode libre** : essaie, dans l'ordre :
 - Cherche les issues récemment fusionnées touchant la zone concernée : `gh issue list --search "<termes clés> is:merged" --limit 10` (puis remonte des PR aux issues).
 - `git log -- <chemins pertinents> --oneline -20` et repère les messages de commit qui référencent des numéros d'issue.
-- Si ni l'un ni l'autre ne donne de réponse claire, liste les candidats les plus proches et laisse l'utilisateur trancher.
+- Si ni l'un ni l'autre ne donne de réponse claire, liste les candidats les plus proches et laisse le mainteneur trancher.
 
 ## 4. PRD
 
@@ -55,7 +57,7 @@ Avant de rédiger :
 
 - Corps du plan : `grep -n "🔴 BUG #" <corps-du-plan>` et vérifie si l'un d'eux se trouve sur ou près de la case en échec.
 - Outil de suivi : `gh issue list --search "<3-4 termes clés>" --state all --limit 10`.
-- Montre les candidats à l'utilisateur et demande avant de consigner une nouvelle issue.
+- Montre les candidats au mainteneur et demande avant de consigner une nouvelle issue.
 
 ## Ce qu'il NE FAUT PAS inclure
 
