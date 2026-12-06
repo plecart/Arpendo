@@ -1,6 +1,6 @@
 # ADR client-07 — Ce qui se reprend du socle Flutter avant son retrait
 
-**Statut : Proposé** · 6 décembre 2026 · chantier 8 · voie T.
+**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
 
 ## Contexte
 

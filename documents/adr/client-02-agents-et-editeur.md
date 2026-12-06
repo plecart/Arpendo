@@ -1,6 +1,6 @@
 # ADR client-02 — Ce qu'un agent fait dans Unity, et ce qui vit hors du code
 
-**Statut : Proposé** · 6 décembre 2026 · chantier 8 · voie T, sauf l'accès des agents à l'éditeur
+**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T, sauf l'accès des agents à l'éditeur
 ouvert du mainteneur (voie V, tranchée par le mainteneur le 6 décembre 2026).
 
 ## Contexte
@@ -81,9 +81,11 @@ ouvert du mainteneur (voie V, tranchée par le mainteneur le 6 décembre 2026).
       domaine. Une seule racine de composition, `Amorce`, construit le graphe en code. Aucun
       `UnityEvent` câblé dans l'inspecteur.
    3. **Une seule scène**, `Jeu.unity`. Les cinq écrans de la spec UX (§2) sont des vues UI Toolkit
-      dans un seul `UIDocument`, pas des scènes. Elle contient la caméra, la racine (`Amorce`,
-      `UIDocument`) et la carte du SDK avec ses composants. Un test EditMode épingle cette
-      liste : noms et types de composants.
+      dans un seul `UIDocument`, pas des scènes. Elle contient la caméra et la racine (`Amorce`,
+      `UIDocument`). Un test EditMode épingle cette liste : noms et types de composants. La
+      carte du SDK n'y est pas : `Arpendo.Carte` la crée au chargement quand le SDK est présent,
+      sinon `Amorce` prend `CarteAbsente` (ADR client-03). Ainsi la scène s'ouvre et le projet
+      compile sans le SDK.
    4. **Les champs sérialisés ne référencent que des assets** : UXML, USS, matériaux, maillages,
       `PanelSettings`. Aucune valeur de réglage ne vit dans une scène : durées, seuils et couleurs
       sont dans le code, recopiés de la spec.

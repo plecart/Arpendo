@@ -1,8 +1,9 @@
 # 08 — Le client Unity : ADR proposés
 
 6 décembre 2026, chantier 8. L'étude 04 laissait ouverts l'organisation du dépôt, les tests, le
-travail des agents sans l'éditeur et la reprise du code Flutter. Huit brouillons d'ADR, tous à l'état
-« Proposé », sont dans `adr/client-01` à `client-08`. Les capacités d'Unity 6.3, de son outillage,
+travail des agents sans l'éditeur et la reprise du code Flutter. Huit brouillons d'ADR, proposés ce
+jour-là et acceptés sous réserve du contrat Mapbox le 7 décembre 2026, sont dans
+`documents/adr/client-01` à `client-08`. Les capacités d'Unity 6.3, de son outillage,
 de la CI et du SDK Mapbox ont été vérifiées à la source le 6 décembre 2026, ou lues dans le code du
 SDK 3.2.0 et des essais. Les fiches de sources sont dans les notes de la session, hors du dépôt.
 

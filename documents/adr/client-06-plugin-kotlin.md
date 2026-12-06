@@ -1,6 +1,6 @@
 # ADR client-06 — Le plugin Kotlin dans le dépôt : où, comment il se construit et se teste
 
-**Statut : Proposé** · 6 décembre 2026 · chantier 8 · voie T.
+**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
 
 ## Contexte
 
@@ -43,7 +43,8 @@
    - `Capture.androidlib`, pour `:capture` : service, récepteur de démarrage, file, lots, H3,
      client HTTP d'authentification, magasin du jeton ;
    - `Pont.androidlib`, pour le processus Unity : Credential Manager, relais `Messenger`, lectures
-     système, et le repli natif de saisie si on y vient (ADR client-05).
+     système, et, si les prototypes y conduisent, le client SSE de repli (OkHttp) et le repli
+     natif de saisie (ADR client-05).
 
    `Pont` ne dépend pas de `Capture`. Le jeton de rafraîchissement est hors d'atteinte du
    processus Unity par la structure même, comme le veut l'ADR backend-11. Chaque bibliothèque

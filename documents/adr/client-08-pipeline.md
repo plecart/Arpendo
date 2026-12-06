@@ -1,6 +1,6 @@
 # ADR client-08 — Ce que le client Unity impose à la pipeline
 
-**Statut : Proposé** · 6 décembre 2026 · chantier 8, pour le chantier 12 · voie T, sauf deux entrées
+**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8, pour le chantier 12 · voie T, sauf deux entrées
 à la carte (voie V, tranchées par le mainteneur le 6 décembre 2026).
 
 ## Contexte
@@ -139,8 +139,8 @@
 - **CI** : le job `ci` perd l'installation de Flutter et `just build` ; le job `client` arrive
   (ADR client-04). Dependabot gagne `nuget` et `gradle`, avec NUnit gardé en 3.x.
 - **`pr-paralleles`**, provisionnement d'un worktree, geste 2 : `just install-client` fait l'import
-  Unity en batch. Le temps et la taille de `Library/` par worktree sont **à mesurer** ; seuil
-  10 min (ADR client-02). Le nettoyage d'un worktree emporte sa `Library/`.
+  Unity en batch, précédé de `just install-sdk` sous le repli B de l'ADR client-01. Le temps et
+  la taille de `Library/` par worktree sont **à mesurer** ; seuil 10 min (ADR client-02). Le nettoyage d'un worktree emporte sa `Library/`.
 - **`.gitignore`, `.gitattributes`** et la garde de taille : ADR client-01.
 - **`UBIQUITOUS_LANGUAGE.md`** n'a rien à changer : les termes du jeu ne dépendent pas du moteur.
 - Contradiction : aucune. `pipeline.config.md` et `CLAUDE.md` ne sont pas des sources de vérité au

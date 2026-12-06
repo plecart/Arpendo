@@ -1,6 +1,6 @@
 # ADR backend-11 — La session entre les deux processus du client, et la session perdue
 
-**Statut : Proposé** · 5 décembre 2026 · voie T, sauf la notification de session perdue (V,
+**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 5 décembre 2026 · voie T, sauf la notification de session perdue (V,
 tranchée par le mainteneur le 5 décembre 2026) · authentification, points 5 et 6 (côté joueur). Il
 relève aussi du chantier 8 (ADR du client).
 
@@ -60,7 +60,7 @@ relève aussi du chantier 8 (ADR du client).
    | Appel du C# | Ce que fait `:capture` | Réponses |
    |---|---|---|
    | `SeConnecter()` | Décision 1 | `SessionOuverte` · `Annule` · `Echec(code)` |
-   | `JetonAcces(forcer)` | Rend le jeton en mémoire s'il lui reste plus de 60 s et que `forcer` est faux. Sinon, il rafraîchit | `Jeton(valeur, exp)` · `AucuneSession` · `SessionPerdue(raison)` · `Reseau` |
+   | `JetonAcces(forcer)` | Rend le jeton en mémoire s'il lui reste plus de 60 s, ou plus du quart de sa durée de vie si ce quart est plus court, et que `forcer` est faux. Sinon, il rafraîchit | `Jeton(valeur, exp)` · `AucuneSession` · `SessionPerdue(raison)` · `Reseau` |
    | `SeDeconnecter()` | `POST /v1/auth/logout`, arrêt de la capture, effacement du fichier. Le plugin appelle `clearCredentialState()` | `Fait` |
    | `SupprimerCompte()` | `DELETE /v1/compte` (ADR 10), puis la même chose | `Fait` · `Echec(code)` |
 

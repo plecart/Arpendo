@@ -1,6 +1,6 @@
 # ADR client-05 — Les deux prototypes : le client SSE et la saisie de texte
 
-**Statut : Proposé** · 6 décembre 2026 · chantier 8 · voie T, sauf l'aspect d'un éventuel second
+**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T, sauf l'aspect d'un éventuel second
 repli de saisie (voie V, différée à son déclenchement).
 
 ## Contexte
@@ -64,7 +64,7 @@ coupures arbitraires : au milieu d'une ligne, au milieu d'un caractère UTF-8, e
 | Reprise | 50 coupures forcées (mode avion, Wi-Fi vers 4G, redémarrage du serveur) : 0 événement perdu, 0 appliqué deux fois |
 | Arrière-plan | à la pause, le flux est fermé ; à la reprise, reconnecté et rattrapé en moins de 3 s |
 | TLS | poignée réussie contre la configuration de production ; TLS 1.2 reste accepté côté serveur tant que 6000.3 n'a pas TLS 1.3 |
-| `timeout` | à 0, aucune coupure sur 60 min |
+| `timeout` | à 0, aucune coupure côté client sur 60 min. Le serveur ferme le flux à l'`exp` du jeton qui l'a ouvert (ADR backend-09) : cette fermeture est prévue, suivie d'une reconnexion par `Last-Event-ID` sans perte |
 | Coût | moins de 1 ms de thread principal par événement ; mémoire stable à ±5 % sur 60 min |
 | 401 | jeton redemandé par le relais (ADR backend-11), reconnexion sans perte |
 
@@ -74,9 +74,8 @@ joueurs. La capture du joueur, elle, s'affiche en local par le relais IPC.
 
 ## Prototype 2 — la saisie en UI Toolkit
 
-**Ce qu'il montre.** Les deux champs réels, d'abord sur le Nothing Phone du mainteneur avec son
-clavier par défaut, puis sur un Xiaomi et un Samsung ARM64, avec Gboard et Samsung Keyboard. Le
-pseudo en clavier texte. Le code en clavier adapté, sans autocorrection.
+**Ce qu'il montre.** Les deux champs réels, sur le Nothing Phone du mainteneur avec son clavier
+par défaut. Le pseudo en clavier texte. Le code en clavier adapté, sans autocorrection.
 
 | Critère | Seuil de réussite |
 |---|---|
@@ -111,9 +110,9 @@ pseudo en clavier texte. Le code en clavier adapté, sans autocorrection.
 
 - **Les téléphones** (réponse du mainteneur, 6 décembre 2026) : un seul, un Nothing Phone. Les deux
   prototypes s'y font : il suffit pour décider du candidat et du repli. Son architecture se
-  confirme par `adb shell getprop ro.product.cpu.abi`, qui doit rendre `arm64-v8a`. La saisie
-  repasse sur un Xiaomi et un Samsung quand ils seront là. Il les faut de toute façon pour l'essai
-  de 72 h et le critère 2 du MVP (étude 04) : à acheter ou à emprunter.
+  confirme par `adb shell getprop ro.product.cpu.abi`, qui doit rendre `arm64-v8a`. L'essai de
+  72 h et le critère 2 du MVP (étude 04) se font aussi sur lui seul : le risque propre aux autres
+  constructeurs (Xiaomi, Samsung) est accepté (réponse du mainteneur, 7 décembre 2026).
 - **Côté serveur**, une route SSE minimale derrière Caddy, sans mise en tampon. Elle relève du
   chantier backend, et le prototype peut tourner contre un serveur d'essai qui la reproduit.
 - **À noter pour le Caddyfile** : garder TLS 1.2 accepté. Les protocoles qu'accepte la

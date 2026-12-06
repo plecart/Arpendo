@@ -1,6 +1,6 @@
 # ADR client-03 — Les tests du client et la boucle TDD
 
-**Statut : Proposé** · 6 décembre 2026 · chantier 8 · voie T.
+**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
 
 ## Contexte
 

@@ -1,6 +1,6 @@
 # ADR backend-08 — Vérifier le jeton d'identité Google
 
-**Statut : Proposé** · 5 décembre 2026 · voie T · authentification, point 1. Aucune question de vision.
+**Statut : Accepté** le 7 décembre 2026 · proposé le 5 décembre 2026 · voie T · authentification, point 1. Aucune question de vision.
 
 ## Contexte
 

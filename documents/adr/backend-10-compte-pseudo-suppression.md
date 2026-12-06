@@ -1,6 +1,6 @@
 # ADR backend-10 — Compte, identité, pseudo et suppression
 
-**Statut : Proposé** · 5 décembre 2026 · voie T · authentification, points 3 et 7. La suppression
+**Statut : Accepté** le 7 décembre 2026 · proposé le 5 décembre 2026 · voie T · authentification, points 3 et 7. La suppression
 immédiate a été décidée par le mainteneur (étude 04, décision 5) ; ce qui suit l'exécute.
 
 ## Contexte
@@ -98,8 +98,8 @@ CREATE UNIQUE INDEX auth_session_vivante ON auth_session (account_id) WHERE revo
    d'administration et une migration y sont soumis de la même façon.
 4. **[T] Les noms.** La table est `account` et sa clé étrangère `account_id`, comme dans l'ADR 03.
    `user` est un mot réservé de PostgreSQL. Les autres colonnes d'`auth_identity` sont celles du
-   cadrage. Le cadrage §12.1 dit `user_id` : le mainteneur a choisi, le 5 décembre 2026, de
-   l'amender (`04-adr-authentification.md`, contradiction 3 ; chantier 9).
+   cadrage. Le cadrage §12.1 disait `user_id` : le mainteneur a choisi, le 5 décembre 2026, de
+   l'amender (`documents/refonte/04-adr-authentification.md`, contradiction 3 ; chantier 9).
 
 ### La suppression, de bout en bout
 
@@ -113,7 +113,9 @@ CREATE UNIQUE INDEX auth_session_vivante ON auth_session (account_id) WHERE revo
    3. Dans ses lignes d'instantané (`game_result`), le pseudo passe à NULL, affiché « Joueur
       supprimé » (§12.2, story 56).
    4. `player_game.account_id` passe à NULL. Les `capture_event` restent, rattachés à une
-      participation sans compte : ils sont anonymes, et les scores des autres tiennent.
+      participation sans compte : ils sont anonymes, et les scores des autres tiennent. Ils ne
+      font plus posséder aucune tuile : l'événement de neutralisation du point 1, écrit au même
+      journal, rend ses hexagones libres, comme à tout départ définitif.
    5. `DELETE FROM account`. `auth_identity` (le `sub`) et `auth_session` partent en cascade.
 
    **Ce qui survit** :

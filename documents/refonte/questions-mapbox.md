@@ -36,7 +36,10 @@ pas répondu par écrit. C'est le critère 6 de « MVP fini » de l'étude 04.
 >    within the last 12 months. Does the Maps SDK for Unity satisfy both, and is Unity 6 supported
 >    for that purpose?
 > 6. **Source repository.** My project's repository is public on GitHub. May the SDK package be
->    committed to it, or must it stay out of the repository and be installed locally?
+>    committed to it, or must it stay out of the repository and be installed locally? In
+>    particular, may the project's package manifest reference your public GitHub repository by
+>    URL (`https://github.com/mapbox/mapbox-unity-sdk.git#v3.2.0`), so that no SDK file is ever
+>    committed?
 >
 > Thank you for your help.
 
