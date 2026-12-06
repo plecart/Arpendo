@@ -6,7 +6,7 @@ mainteneur (Hetzner) ; la localisation et les pages relèvent de la voie T.
 ## Contexte
 
 Le backend garde des données de localisation : les positions brutes 72 h, les captures (une cellule de
-130 m et une heure) 12 mois après la fin de la partie, le compte jusqu'à sa suppression (§12.3). Le
+130 m et une heure) sans purge au MVP, le compte jusqu'à sa suppression (§12.3). Le
 cadrage §13.7 choisit un fournisseur européen pour trois raisons : un dossier RGPD simplifié, la
 latence, et l'absence d'exposition au CLOUD Act. Google Play exige une URL publique de politique de
 confidentialité et une page de suppression de compte (étude 04 §4 ; §13.12). Les domaines

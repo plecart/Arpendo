@@ -45,7 +45,7 @@ versions est dans `.claude/pipeline.config.md`.
 | Phase | État |
 |---|---|
 | Cadrage produit, règles du jeu, architecture, hébergement, coûts | **Clos** |
-| Étude technique et chiffrage | **Clos** — 25,82 € HT/mois au MVP |
+| Étude technique et chiffrage | **Revus par la refonte** le 7 décembre 2026 — décisions techniques dans `documents/adr/`, 10,72 € HT/mois au MVP |
 | Spécification UX — écrans, états, textes, composants | **Close** |
 | Identité visuelle — direction « Relevé » | **Close**, intégrée dans la spec |
 | Maquette de référence | **Reçue** de Claude Design, à arbitrer |
@@ -65,7 +65,7 @@ en leur faveur.
 | **`01-cadrage.md`** | Le produit, les règles du jeu, la sécurité, le RGPD, l'architecture technique, l'hébergement, les notifications. **19 sections, toutes closes.** Son **§19 est l'instruction de reprise**, son §18 le journal des changements |
 | **`02-specification-ux.md`** | La spécification d'interface. Chaque composant avec ses six états, son ergonomie, ses textes exacts. Porte aussi les jetons de conception — espacements, typo, couleurs, mouvement — au §1 |
 | **`03-identite-visuelle.md`** | Le raisonnement derrière la direction « Relevé » : la contrainte chromatique découverte par le calcul, les validations ΔE, les ressources SVG, et **pourquoi** les deux autres directions ont été écartées. **Leurs valeurs en ont été retirées** — le projet ne contient qu'une seule palette |
-| **`04-chiffrage.md`** | Tarifs relevés à la source le 10 août 2026, scénarios 50 / 500 / 5 000 joueurs |
+| **`04-chiffrage.md`** | Les coûts hors hébergement — Mapbox, Sentry, frais de compte — et les alertes de budget. Le coût d'hébergement renvoie à l'ADR `backend-05` |
 
 ### `documents/adr/` — normatif, les décisions techniques
 
@@ -156,10 +156,10 @@ UX**.
 | 6 | **Le skill `dataviz` n'est pas épinglé** dans `skills-lock.json` : il est fourni par le runtime. C'est lui qui porte `validate_palette.py`, le validateur normatif de la palette | Avant de revalider la palette sur le style Mapbox réel |
 | 7 | **`main` n'est protégée que contre la suppression et le force-push** — ruleset « Protection de main », posé le 1er décembre 2026, sans contournement. « Jamais d'auto-merge » et « CI verte avant merge » ne tiennent que par `.claude/rules/contraintes.md` | Non fixée |
 | 8 | **`uuid6` génère les UUIDv7 de l'api** — un seul point d'appel, `core/journal.py`. Python 3.14 apporte `uuid.uuid7()` : à la mise à jour de `api/.python-version`, remplacer l'appel et retirer la dépendance | Au passage à Python 3.14 |
-| 9 | **Rien n'est hébergé.** Seuls les domaines `arpendo.com` et `arpendo.fr` sont réservés (Scaleway, 30 août 2026). **Aucune ressource de calcul n'est provisionnée** — serveur, disque, IPv4 et base managée attendent que le déploiement l'exige, la facturation démarrant à la création (cadrage §18.10). Conséquences : le DNS ne pointe nulle part, et le raccordement de la base au Private Network — l'argument du fournisseur unique — n'est pas vérifiable avant | Au premier déploiement |
+| 9 | **Rien n'est hébergé.** Seuls les domaines `arpendo.com` et `arpendo.fr` sont réservés (Scaleway, 30 août 2026). **Aucune ressource de calcul n'est provisionnée** — la VM Hetzner et la Storage Box attendent que le déploiement l'exige, la facturation démarrant à la création (cadrage §18.10, ADR `backend-01`). Conséquence : le DNS ne pointe nulle part | Au premier déploiement |
 
 **Tout le reste est clos.** Cadrage, spécification UX, identité visuelle et retour de maquette ont
-été arbitrés et intégrés. Les journaux §18.1 à §18.10 du cadrage disent ce qui a changé et pourquoi ;
+été arbitrés et intégrés. Les journaux §18.1 à §18.11 du cadrage disent ce qui a changé et pourquoi ;
 ils existent pour éviter qu'une décision close soit rouverte sans élément nouveau.
 
 ---
@@ -171,8 +171,8 @@ ils existent pour éviter qu'une décision close soit rouverte sans élément no
   chacun a son README. Le **worker existe** — second point d'entrée du paquet `arpendo_api`, même
   image, commande différente, conteneur distinct — mais il ne porte encore aucune tâche métier :
   seulement sa boucle, son battement de vie et la preuve du chemin worker → Valkey → api. Les
-  tâches réelles (fin de partie, purges de rétention, bilans du flux, push) arrivent avec les
-  domaines Territoire et Flux.
+  tâches réelles (fin de partie, neutralisation, purges de rétention) arrivent avec les domaines
+  Territoire et Flux.
 - **Pas de modèle glTF du marqueur.** Sa spécification complète est au §3.4.1 de la spec UX ;
   c'est un travail de modeleur, pas de designer.
 - **Pas de PDF de spécification complète.** C'est le point 6 du §17 du cadrage.
