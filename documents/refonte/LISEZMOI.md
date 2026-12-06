@@ -10,7 +10,7 @@ chaque chantier et les décisions du mainteneur.
 ## Contenu
 
 - La racine et `adr/` : les documents écrits pour la refonte dans ce dépôt — registre, faits sur
-  le moteur, questions à Mapbox, deux synthèses d'ADR et douze ADR. L'inventaire des comptes et
+  le moteur, questions à Mapbox, trois synthèses d'ADR et vingt ADR. L'inventaire des comptes et
   des secrets, `03-comptes-et-secrets.md`, que cite le registre, reste hors du dépôt public par
   décision du mainteneur : il décrit l'état de sécurité des comptes.
 - `etudes/` : les cinq livrables du studio.
@@ -34,6 +34,8 @@ mainteneur. Un renvoi à `livrables/01-moteur.md` se lit ici `etudes/01-moteur.m
 
 ## ADR
 
-Les douze ADR de `adr/` sont à l'état **« Proposé »** : aucun n'est accepté. Leurs synthèses
-sont `04-adr-backend.md` (hébergement, `backend-01` à `backend-07`) et
-`04-adr-authentification.md` (authentification et sessions, `backend-08` à `backend-12`).
+Les vingt ADR de `adr/` sont à l'état **« Proposé »** : aucun n'est accepté. Leurs synthèses
+sont `04-adr-backend.md` (hébergement, `backend-01` à `backend-07`),
+`04-adr-authentification.md` (authentification et sessions, `backend-08` à `backend-12`) et
+`08-adr-client.md` (client Unity, `client-01` à `client-08`). Les fiches de sources
+`chantier-8-*.md` que citent les ADR du client ne sont pas dans ce dossier.
