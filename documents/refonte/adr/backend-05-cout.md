@@ -1,0 +1,88 @@
+# ADR backend-05 — Coût mensuel
+
+**Statut : Proposé** · 4 et 5 décembre 2026 · chantier 4 bis · voie T pour le calcul. Le fournisseur et
+le cadre de charge ont été fixés par le mainteneur.
+
+## Contexte
+
+L'étude 04 chiffre 27,05 € HT, soit 32,46 € TTC par mois, pour dix joueurs chez Scaleway : c'est le
+tableau du cadrage §13.7. Le mainteneur a retenu le 4 décembre une VM Hetzner, avec PostgreSQL sur la
+VM (ADR 01, ADR 03). **Le 5 décembre, il a fixé le cadre** : au plus 10 joueurs simultanés, les offres
+les moins chères possibles, et une montée de taille seulement au vu du trafic. Le compte est celui
+d'un particulier : la TVA de 20 % s'ajoute partout (§13.7).
+
+## Charge retenue
+
+Ce sont des ordres de grandeur, non mesurés.
+- **10 joueurs simultanés au premier plan**, c'est le pire cas : un lot toutes les 3 s chacun, soit
+  environ 3,3 lots par seconde, et 10 flux SSE ouverts. À 20 ms de CPU par lot, cela occupe moins
+  de 7 % d'un cœur.
+- **En dehors** : environ 1 lot par minute par joueur en déplacement, app fermée.
+- **Base** : moins de 1 Go par an.
+
+## Décision
+
+1. **[T] Les plus petites offres qui tiennent la charge, soit 10,72 € HT, environ 12,9 € TTC par
+   mois :**
+
+   | Poste | Offre | € HT par mois |
+   |---|---|---|
+   | VM | CX23 : 2 vCPU, 4 Go, 40 Go NVMe, IPv4 comprise, Nuremberg | 5,99 |
+   | Archives WAL-G | Storage Box BX11 : 1 To, en Allemagne | 3,20 |
+   | Domaines | `arpendo.fr` et `arpendo.com`, déjà payés chez Scaleway | 1,53 |
+   | **Total** | | **10,72 HT, soit 12,86 TTC** |
+
+   - **CX23 est le moins cher des serveurs utilisables.** CPX02 (1 vCPU, 1 Go) coûte 6,49 € à
+     Nuremberg et ne loge pas PostgreSQL, l'`api`, le `worker` et `caddy` dans 1 Go.
+   - **La Storage Box** coûte la moitié du minimum de l'Object Storage (6,49 €).
+   - **La sauvegarde de la VM par Hetzner** (20 % du serveur, 1,20 €) n'est pas prise : la VM se
+     reconstruit par le script d'amorçage, et la base par WAL-G (ADR 03).
+   - Le trafic est inclus jusqu'à 20 To par mois dans l'UE, et celui de la Storage Box est illimité.
+2. **[T] On ne monte de taille que sur un signal observé.** Par ordre :
+   - CPU au-dessus de 70 % en pointe, ou mémoire sous tension : CX33 (4 vCPU, 8 Go, 8,99 € HT) ;
+   - disque rempli à plus de 70 % : idem ;
+   - plus de 40 lots/s en pointe, soit environ 120 joueurs simultanés au premier plan : plusieurs
+     processus (ADR 01).
+   
+   La facture étant bornée par la capacité, les alertes restent sur Mapbox et Sentry (§13.11).
+
+## Les autres options, pour mémoire
+
+Coût TTC par mois. Les colonnes 50 et 500 joueurs suivent le cadre du lead ; ce sont des projections
+hors du cadre fixé par le mainteneur.
+
+| Option | 10 joueurs | 50 joueurs | 500 joueurs |
+|---|---|---|---|
+| **H — VM Hetzner, PostgreSQL sur la VM (retenue)** | **12,9 €** | 12,9 € | ≈ 25 € (CX43) |
+| A — VM et PostgreSQL managé Scaleway (étude 04) | 32,5 € | 32,5 € | ≈ 69 € |
+| A′ — Serverless Containers Scaleway (écartée) | 32,9 € | 32,9 € | ≈ 92 € |
+| B — Vercel Pro et Neon Launch | ≈ 34 € | ≈ 46 à 66 € | ≈ 141 à 345 € |
+| C — VM Hetzner et Neon toujours actif | ≈ 29 € | ≈ 29 € | ≈ 96 € |
+| D — Render, Francfort | ≈ 21 € | non relevé | non relevé |
+
+Ces chiffres datent du 4 décembre : prix Scaleway relus à la source, CPU actif et mémoire de Vercel à
+Paris (cdg1), 0,106 $ par CU-h chez Neon, change supposé à 1 $ ≈ 0,86 €.
+
+## Conséquences
+
+- **H coûte environ 20 € TTC de moins par mois que l'étude 04.** En contrepartie, la base est à
+  exploiter (ADR 03).
+- Les hausses de Hetzner de 2026 (1er avril et 15 juin) sont déjà dans les prix relevés.
+- Les pages produits de Hetzner affichaient « currently unavailable » sans session : la disponibilité
+  de CX23 à Nuremberg se vérifie dans la console (ADR 01).
+- Hors de ce budget : un CDN ou un WAF de bordure à la publication publique (le §13.7 prévoyait celui
+  de Scaleway, à revoir), Mapbox (sur devis, étude 04 §3), Sentry (gratuit).
+
+## Sources
+
+- Hetzner : https://www.hetzner.com/cloud/cost-optimized/ (CX23, CX33, CX43) et
+  https://www.hetzner.com/cloud/regular-performance/ (CPX02), consultées le 4 décembre 2026 ;
+  https://www.hetzner.com/storage/storage-box/ (BX11), lue en direct le 5 décembre 2026 ;
+  https://www.hetzner.com/storage/object-storage ; https://docs.hetzner.com/cloud/billing/faq ;
+  https://www.hetzner.com/pressroom/statement-price-adjustment/.
+- Scaleway : https://www.scaleway.com/en/pricing/virtual-instances/ et
+  https://www.scaleway.com/en/pricing/managed-databases/, lues en direct le 4 décembre 2026.
+- Vercel : https://vercel.com/docs/functions/usage-and-pricing ;
+  https://vercel.com/docs/pricing/regional-pricing/cdg1. Neon : https://neon.com/pricing. Render :
+  https://render.com/pricing.
+- `documents/reference/01-cadrage.md` §13.7, §13.11.
