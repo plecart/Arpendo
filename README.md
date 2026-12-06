@@ -67,6 +67,13 @@ en leur faveur.
 | **`03-identite-visuelle.md`** | Le raisonnement derrière la direction « Relevé » : la contrainte chromatique découverte par le calcul, les validations ΔE, les ressources SVG, et **pourquoi** les deux autres directions ont été écartées. **Leurs valeurs en ont été retirées** — le projet ne contient qu'une seule palette |
 | **`04-chiffrage.md`** | Tarifs relevés à la source le 10 août 2026, scénarios 50 / 500 / 5 000 joueurs |
 
+### `documents/adr/` — normatif, les décisions techniques
+
+Les ADR acceptés : hébergement, base, backend, authentification, client, CI et livraison. Les § du
+cadrage qu'ils remplacent y renvoient. Leur rang parmi les sources de vérité, et ce que veut dire
+« accepté sous réserve du contrat Mapbox », sont dans `.claude/pipeline.config.md` et
+`documents/adr/LISEZMOI.md`.
+
 ### `documents/assets/` et `documents/maquettes/` — le design
 
 | Chemin | Contenu |
