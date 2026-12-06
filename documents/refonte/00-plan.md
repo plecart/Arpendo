@@ -47,7 +47,8 @@ Un MVP, avec le moins de choses possible. Tout est remis à plat : pipeline de d
 | 6 | Game design et équilibrage — **arrêté par le mainteneur le 04/12** | studio | 2 | `livrables/02-game-design.md` |
 | 6 bis | Entrées du flux d'activité et seuil du « rythme exceptionnel » (cadrage §11.3) | studio | 6 | à ouvrir |
 | 7 | Direction artistique et UX — **arrêté par le mainteneur le 04/12** | studio | 5 | `livrables/03-da-ux.md` |
-| 8 | ADR du client, de la carte et de la distribution | Arpendo | 5, 7 | `08-adr-client.md`, `adr/` |
+| 8 | ADR du client Unity : dépôt, tests, agents — **rendu le 06/12** | Arpendo | 5, 7 | `08-adr-client.md`, `adr/client-01` à `08` |
+| 9a | Verser la refonte dans le dépôt — **PR #145 ouverte le 06/12** | Arpendo | — | PR de documentation |
 | 9 | Amender le cadrage, réécrire le PRD, trier les issues | Arpendo | 1, 4, 6, 7, 8 | documents de référence, PRD, issues |
 | 10 | Secrets, passe 2 : régénération | Arpendo | 4, 8 | KeePass à jour |
 | 11 | Chaîne de release, README, CONTRIBUTING, description et tags GitHub | Arpendo | 8, 9 | workflows et docs |
@@ -463,6 +464,29 @@ Godot, sans recommandation, alimente le chantier 5 : `dossier-moteur-faits.md`.
   secours pour Scaleway ; le jeton Mapbox `sk.` du DevKit n'est toujours pas révoqué. La liste
   des secrets de la passe 2 est écrite, par nom ; Valkey en sort, Hetzner y entre. Proposition
   pour le tri : #36 réduite à ses restes, #49 réécrite sur cette liste.
+
+- **06/12/2026 — chantier 9a : PR [#145](https://github.com/plecart/Arpendo/pull/145) ouverte,
+  prête à relire, non mergée.** 34 fichiers, aucun contenu modifié : le registre, le dossier de
+  faits, les questions à Mapbox, les deux synthèses et les douze ADR du backend, les cinq
+  livrables du studio (`etudes/`), ses neuf fiches (`notes/`), les deux comptes rendus d'essai
+  (`essais/`). `03-comptes-et-secrets.md` est gardé hors du dépôt public. Balayage indépendant
+  du diff par le lead : aucune adresse e-mail, aucun jeton, aucun chemin personnel. CI : `image`
+  et `auteurs` verts, `ci` en cours au contrôle. Les neuf fichiers du chantier 8, écrits en
+  parallèle, n'y sont pas : le lead a demandé à la session de les y ajouter.
+- **06/12/2026 — chantier 8 rendu, questions tranchées par le mainteneur** (`08-adr-client.md` et
+  `adr/client-01` à `08`, lus par le lead). **Un agent fait presque tout sans ouvrir l'éditeur** :
+  la logique vit dans une assembly C# sans moteur, testée par `dotnet test` en quelques
+  secondes ; le reste passe par le Unity CLI officiel en mode batch et par son paquet Pipeline.
+  Projet dans `client/` ; SDK Mapbox référencé par URL git vers le dépôt public de Mapbox, donc
+  jamais commité ; pas de LFS. Le SDK se cache derrière une interface `ICarte`. **CI : un job
+  `client` sans Unity** (`dotnet test`, tests JVM) — pas de build Unity en CI, la licence Personal
+  ne le permettant pas. Deux prototypes passent avant tout écran : le client SSE et la saisie de
+  texte, avec seuils et replis. Du socle Flutter, on reprend les cas et les valeurs, pas le
+  code. Pipeline : sortent les skills `flutter-*` et Mapbox (avec le MCP DevKit) ; entrent trois
+  agents Unity du kit en consultants et le plugin Unity au niveau utilisateur. **Le mainteneur
+  n'a qu'un téléphone, un Nothing Phone : un Xiaomi et un Samsung ARM64 restent à acheter ou à
+  emprunter** pour l'essai de 72 h et le critère 2 du MVP. Sans seuil : la batterie. À demander à
+  Mapbox en plus : le droit de référencer le SDK par son URL publique.
 
 ## En attente jusqu'aux ADR
 
