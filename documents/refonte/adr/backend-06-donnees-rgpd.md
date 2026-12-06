@@ -1,0 +1,75 @@
+# ADR backend-06 — Localisation des données, RGPD et pages web dues à Google Play
+
+**Statut : Proposé** · 4 décembre 2026 · chantier 4 bis. Le fournisseur a été choisi par le
+mainteneur (Hetzner) ; la localisation et les pages relèvent de la voie T.
+
+## Contexte
+
+Le backend garde des données de localisation : les positions brutes 72 h, les captures (une cellule de
+130 m et une heure) 12 mois après la fin de la partie, le compte jusqu'à sa suppression (§12.3). Le
+cadrage §13.7 choisit un fournisseur européen pour trois raisons : un dossier RGPD simplifié, la
+latence, et l'absence d'exposition au CLOUD Act. Google Play exige une URL publique de politique de
+confidentialité et une page de suppression de compte (étude 04 §4 ; §13.12). Les domaines
+`arpendo.fr` et `arpendo.com` sont réservés chez Scaleway.
+
+## Ce que chaque option implique
+
+| Option | Hébergeur, siège | Lieu des données | Contrat | Hors UE |
+|---|---|---|---|---|
+| **H (retenue)** | Hetzner Online GmbH, Allemagne | VM à Nuremberg, archives WAL-G sur une Storage Box en Allemagne | DPA v1.1 du 10 février 2025, conclu par une case à cocher dans le compte. Sous-traitant pour un site de l'UE : Hetzner Finland Oy | aucun transfert : les entités américaines et singapourienne ne servent que leurs propres sites |
+| A, A′ | Scaleway SAS, France | Paris | DPA du 1er juin 2024 | aucun |
+| B | Vercel Inc. et Neon (Databricks), États-Unis | Paris ou Francfort, mais la base centrale de Vercel est répliquée mondialement | DPA de Vercel pour Pro et Enterprise, sans mention de Hobby | CLOUD Act, transferts aux États-Unis |
+| C | Hetzner et Neon | Allemagne | les deux | la base relève du CLOUD Act |
+| D | Render, États-Unis | Francfort | DPA (CCT) | CLOUD Act |
+
+Les autres sous-traitants ne dépendent pas de l'hébergement : Google (connexion), Mapbox (tuiles) et
+Sentry (erreurs). La région de stockage de Sentry n'a pas été vérifiée.
+
+## Décision
+
+1. **[V, tranché par le mainteneur le 4 décembre 2026] Hetzner, seul sous-traitant d'hébergement**,
+   données en Allemagne. C'est conforme aux raisons du §13.7, mais pas à son choix de Scaleway (voir
+   `04-adr-backend.md`).
+2. **[T] Le DPA de Hetzner se coche dans le compte** avant le premier joueur, et le registre de
+   traitement le référence.
+3. **[T] Les journaux restent sur la VM** : pilote `json-file` de Docker, rotation par taille, aucune
+   coordonnée ni aucun jeton (#92). Ils ne quittent pas la VM, et la purge à 30 jours de l'étude 04
+   (décision 5) les couvre.
+4. **[T] Les deux pages dues à Google Play sont servies par `caddy`** (`file_server`), sur le
+   domaine `arpendo.fr` : `https://arpendo.fr/confidentialite` et
+   `https://arpendo.fr/suppression-du-compte`. L'`api` reste sur `api.arpendo.fr`.
+   - Le DNS reste chez Scaleway, avec un enregistrement A vers l'IP de la VM.
+   - Les pages sont versionnées dans le dépôt, sans hébergeur de plus.
+   - **La page de suppression permet de demander la suppression**, comme l'exige Google Play. Le
+     joueur s'y connecte avec Google, ce qui prouve qu'il possède le compte. La demande part à
+     l'`api` par deux chemins que le site `arpendo.fr` relaie, sans CORS. Le détail est dans
+     l'ADR backend-10.
+   - Le texte suit le §12.3 et le §13.12, clause sur la visibilité des zones comprise. Une
+     exception : le compte est effacé aussitôt à sa suppression, sans délai de 30 jours (étude 04,
+     décision 5).
+
+   > **Amendé le 5 décembre 2026**, après l'ADR backend-10. La page « décrivait le chemin » de la
+   > suppression dans l'app. Or Google Play exige que l'utilisateur puisse y **demander** la
+   > suppression sans réinstaller l'app : « The user must be able to request deletion of their
+   > account through the pathway » (page d'aide lue le 5 décembre 2026). Une demande par e-mail
+   > ne prouverait pas qu'on possède le compte, puisque le serveur ne garde aucune adresse.
+
+## Conséquences
+
+- **La politique de confidentialité et le registre** nomment Hetzner (hébergement, base et
+  sauvegardes, en Allemagne), Google, Mapbox et Sentry. Ils donnent les durées du §12.3, sauf
+  pour le compte, effacé aussitôt, et l'empreinte du pseudo, gardée après la suppression
+  (ADR backend-10).
+- **Les archives WAL et les sauvegardes contiennent des données personnelles.** Elles sont chiffrées
+  côté client (ADR 03), et leur rétention de 7 jours reste sous toutes les durées du §12.3.
+- **Les pages ont la disponibilité de la VM.** Google les consulte à la revue : une panne de quelques
+  minutes est sans conséquence.
+
+## Sources (consultées le 4 décembre 2026)
+
+- Hetzner : https://www.hetzner.com/AV/DPA_en.pdf ; https://www.hetzner.com/AV/subcontractors.pdf ;
+  https://docs.hetzner.com/general/company-and-policy/data-protection-at-hetzner/ ;
+  https://docs.hetzner.com/cloud/general/locations.
+- Vercel : https://vercel.com/legal/dpa ; https://vercel.com/docs/security/compliance.
+- Neon : https://neon.com/dpa ; https://neon.com/subprocessors. Render : https://render.com/dpa.
+- `documents/reference/01-cadrage.md` §12.3, §13.7, §13.12.
