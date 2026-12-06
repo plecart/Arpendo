@@ -1,6 +1,6 @@
 # ADR backend-12 — Menaces retenues, tests sans Google, effets sur le PRD et les issues
 
-**Statut : Proposé** · 5 décembre 2026 · voie T · authentification, points 8, 9 et 10. Les issues ne
+**Statut : Accepté** le 7 décembre 2026 · proposé le 5 décembre 2026 · voie T · authentification, points 8, 9 et 10. Les issues ne
 sont pas modifiées ici : le chantier 9 les amende.
 
 ## Contexte
@@ -79,13 +79,15 @@ re-prouvent pas une fonction native de la plateforme (PRD #4, « Décisions de t
 - **La vraie connexion par Credential Manager**, avec un compte de test et l'empreinte de debug.
   Un émulateur doté de Google Play devrait suffire, ce qui n'a pas été essayé. L'empreinte de Play
   App Signing, elle, ne se vérifie qu'avec une build installée depuis la piste interne.
-- **Le Keystore et la mort des processus sur un Xiaomi et un Samsung ARM64**, pendant l'essai de
-  72 h (étude 04 §5).
+- **Le Keystore et la mort des processus sur le Nothing Phone du mainteneur**, pendant l'essai de
+  72 h (étude 04 §5). Le risque propre aux autres constructeurs (Xiaomi, Samsung) est accepté
+  (réponse du mainteneur, 7 décembre 2026).
 - **L'essai à jetons courts.** L'api tourne sur le poste avec `AUTH_ACCESS_TOKEN_TTL_SECONDS=60` et
   `AUTH_REFRESH_IDLE_SECONDS=600`.
-  - La capture doit tenir 24 h avec un jeton d'accès d'une minute.
+  - La capture doit tenir 24 h avec un jeton d'accès d'une minute. Le seuil de rafraîchissement
+    (ADR 11) et le débit du rafraîchissement (ADR 09) suivent la durée du jeton : pas de 429.
   - Après 10 min sans réseau, la session expire. La notification et le bandeau doivent apparaître.
-- **La notification détachée sur Android 13 et plus**, sur les deux surcouches constructeur.
+- **La notification détachée sur Android 13 et plus**, sur le Nothing Phone du mainteneur.
 - **La page web**, une fois l'origine `https://arpendo.fr` autorisée sur le client Web.
 
 ### Effet sur le PRD (#4, stories 23 à 34)
@@ -114,6 +116,9 @@ Hors de la plage :
   compte (ADR 09). Ils entrent dans l'issue d'authentification que le chantier 9 découpera.
 
 ### Effet sur les issues ouvertes
+
+Ce tableau ne dit que l'effet de l'authentification. Une issue reçoit aussi les retouches des
+autres ADR, chacun dans sa portée.
 
 | Issue | Effet |
 |---|---|

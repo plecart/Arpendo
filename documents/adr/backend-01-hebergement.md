@@ -1,6 +1,6 @@
 # ADR backend-01 — Modèle d'hébergement
 
-**Statut : Proposé** · 4 décembre 2026 · chantier 4 bis. Le fournisseur et la base ont été choisis par
+**Statut : Accepté** le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis. Le fournisseur et la base ont été choisis par
 le mainteneur le 4 décembre : Hetzner, et PostgreSQL sur la VM. Le modèle d'exécution relève de la
 voie T.
 

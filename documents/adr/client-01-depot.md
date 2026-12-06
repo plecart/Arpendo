@@ -1,6 +1,6 @@
 # ADR client-01 — Le dépôt du client et le SDK Mapbox
 
-**Statut : Proposé** · 6 décembre 2026 · chantier 8 · voie T.
+**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
 
 ## Contexte
 
@@ -26,7 +26,7 @@
 - **Le jeton du SDK.** La fenêtre « Mapbox > Token Configuration » écrit le jeton dans
   `Assets/Resources/Mapbox/MapboxConfiguration.txt`, que `MapboxContext` charge par
   `Resources.Load` (code 3.2.0). Ce fichier finirait dans le dépôt public, et dans l'APK, alors
-  que le critère 6 du MVP veut un APK sans jeton.
+  que le critère 6 de « MVP fini » (étude 04) veut un APK qui ne contienne aucun jeton Mapbox.
 - **Conditions Mapbox §2.9.2** : le SDK doit avoir été publié dans les 12 derniers mois (étude 01).
 - **Gros fichiers** : GitHub avertit à 50 Mio et bloque à 100 Mio. Git LFS gratuit offre 10 Gio de
   stockage et 10 Gio de bande passante par mois ; les forks consomment la bande passante du dépôt
@@ -84,7 +84,7 @@
    - Aucun octet du SDK n'entre dans le dépôt. Le manifeste ne contient qu'une adresse. Chaque
      clone et chaque worktree tire le SDK du dépôt public de Mapbox, puis du cache UPM.
    - **Repli : l'option B**, si le SDK ne compile ni ne se construit sans être modifié. Un
-     `just install-client` clone l'étiquette en superficiel, vérifie le commit attendu et pose la
+     `just install-sdk` clone l'étiquette en superficiel, vérifie le commit attendu et pose la
      copie dans `client/Packages/`, ignorée par git. Elle pèse 164 Mo par worktree, et le
      contournement 1 s'y applique comme à l'essai.
    - L'option C est écartée : un chemin hors du dépôt diffère d'un poste et d'un worktree à

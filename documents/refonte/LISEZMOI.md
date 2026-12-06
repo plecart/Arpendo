@@ -1,16 +1,17 @@
 # Dossier de la refonte
 
 Les documents de la refonte d'Arpendo, ouverte le 1er décembre 2026. Ce dossier n'est pas une
-source de vérité : `documents/reference/` le reste (`.claude/pipeline.config.md`, « Sources de
-vérité »).
+source de vérité : `documents/reference/` et `documents/adr/` le sont (`.claude/pipeline.config.md`,
+« Sources de vérité »).
 
 **L'entrée est le registre [`00-plan.md`](00-plan.md)**, tenu par la session lead : l'état de
 chaque chantier et les décisions du mainteneur.
 
 ## Contenu
 
-- La racine et `adr/` : les documents écrits pour la refonte dans ce dépôt — registre, faits sur
-  le moteur, questions à Mapbox, trois synthèses d'ADR et vingt ADR. L'inventaire des comptes et
+- La racine : les documents écrits pour la refonte dans ce dépôt — registre, faits sur le moteur,
+  questions à Mapbox, trois synthèses d'ADR, et l'inventaire des contradictions avec les
+  documents de référence (`09-inventaire-des-contradictions.md`). L'inventaire des comptes et
   des secrets, `03-comptes-et-secrets.md`, que cite le registre, reste hors du dépôt public par
   décision du mainteneur : il décrit l'état de sécurité des comptes.
 - `etudes/` : les cinq livrables du studio.
@@ -34,7 +35,8 @@ mainteneur. Un renvoi à `livrables/01-moteur.md` se lit ici `etudes/01-moteur.m
 
 ## ADR
 
-Les vingt ADR de `adr/` sont à l'état **« Proposé »** : aucun n'est accepté. Leurs synthèses
+Les vingt ADR, acceptés le 7 décembre 2026, ont quitté ce dossier pour
+[`documents/adr/`](../adr/LISEZMOI.md), où ils sont source de vérité. Leurs synthèses, restées ici,
 sont `04-adr-backend.md` (hébergement, `backend-01` à `backend-07`),
 `04-adr-authentification.md` (authentification et sessions, `backend-08` à `backend-12`) et
 `08-adr-client.md` (client Unity, `client-01` à `client-08`). Les fiches de sources

@@ -1,8 +1,9 @@
 # 04 ter — Authentification et sessions : ADR proposés
 
 5 décembre 2026. L'étude 04 (statuée) renvoie « les détails à l'ADR ». Aucun des sept ADR de
-l'hébergement ne traite l'authentification. Ce dossier comble ce manque, en cinq brouillons à l'état
-« Proposé » : `adr/backend-08` à `backend-12`.
+l'hébergement ne traite l'authentification. Ce dossier comble ce manque, en cinq brouillons proposés
+ce jour-là : `documents/adr/backend-08` à `backend-12`, acceptés le 7 décembre 2026, `backend-11` sous
+réserve du contrat Mapbox.
 
 Ce qui a été vérifié à la source officielle le 5 décembre 2026 :
 - **Google** : vérification du jeton, définition de `sub`, nonce de Credential Manager, Google

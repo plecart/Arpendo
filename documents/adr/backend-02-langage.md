@@ -1,6 +1,6 @@
 # ADR backend-02 — Langage de l'API
 
-**Statut : Proposé** · 4 décembre 2026 · chantier 4 bis · voie T.
+**Statut : Accepté** le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis · voie T.
 
 ## Contexte
 

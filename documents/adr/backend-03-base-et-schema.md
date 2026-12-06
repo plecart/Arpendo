@@ -1,7 +1,7 @@
 # ADR backend-03 — La base et le schéma du journal
 
-**Statut : Proposé** · 4 décembre 2026 · chantier 4 bis. La base sur la VM a été choisie par le
-mainteneur le 4 décembre, et elle contredit le cadrage (voir `04-adr-backend.md`). Le schéma et la
+**Statut : Accepté** le 7 décembre 2026 · proposé les 4 et 5 décembre 2026 · chantier 4 bis. La base sur la VM a été choisie par le
+mainteneur le 4 décembre, et elle contredisait le cadrage (voir `documents/refonte/04-adr-backend.md`). Le schéma et la
 sauvegarde relèvent de la voie T.
 
 ## Contexte

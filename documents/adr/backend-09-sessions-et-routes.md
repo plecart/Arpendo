@@ -1,6 +1,6 @@
 # ADR backend-09 — Sessions, révocation et contrat des routes
 
-**Statut : Proposé** · 5 décembre 2026 · voie T, sauf la session unique par compte (V, tranchée
+**Statut : Accepté** le 7 décembre 2026 · proposé le 5 décembre 2026 · voie T, sauf la session unique par compte (V, tranchée
 par le mainteneur le 5 décembre 2026) · authentification, points 2, 4 et 6 (côté serveur).
 
 ## Contexte
@@ -65,7 +65,9 @@ Ce que chacune coûte :
      documenté révoque les sessions d'un compte (§12.6 : pas de back-office).
    - Les deux durées se règlent par `AUTH_ACCESS_TOKEN_TTL_SECONDS` (900) et
      `AUTH_REFRESH_IDLE_SECONDS` (7 776 000), pour l'essai à jetons d'une minute prévu par
-     l'étude 04 §5.
+     l'étude 04 §5. Le débit du rafraîchissement suit la première :
+     5 × 3 600 / `AUTH_ACCESS_TOKEN_TTL_SECONDS` par heure et par compte, soit 20/h à 15 min et
+     300/h pendant l'essai. C'est cinq fois le rythme d'un rafraîchissement par durée de vie.
 3. **[T] Ce qui compense l'absence de rotation**, sans la rétablir :
    1. **Un seul détenteur**, `:capture`. Le jeton ne traverse aucun IPC et n'atteint jamais le C#,
       ni un journal, ni Sentry (ADR 11).
@@ -77,12 +79,13 @@ Ce que chacune coûte :
    4. **Une session vivante par compte.** Se reconnecter coupe un jeton volé.
    5. **Révocable** par le script d'administration. `banned` arrête tout dès la requête suivante.
    6. **Borné dans le temps** : un jeton dormant meurt à 90 jours, et le débit est de 20
-      rafraîchissements par heure.
+      rafraîchissements par heure avec des jetons d'accès de 15 min (décision 2).
 
    **Ce que la rotation aurait apporté en plus** : voir un voleur qui se sert du jeton en même
    temps que le joueur. Ce cas n'est pas détecté, et le risque est accepté (ADR 12).
 4. **[T] Le contrat des routes.**
-   - **Corps** : du JSON, 4 Kio au plus.
+   - **Corps** : du JSON, 4 Kio au plus sur les routes de cette table. Un lot de positions a sa
+     propre borne, 64 Kio (ADR 03).
    - **Erreur** : `{"detail": {"code": "…"}}`. Chaque 429 porte `Retry-After`.
    - **Routes à jeton d'accès** (`Authorization: Bearer`) : elles ajoutent toutes
      `401 jeton_invalide` (signature, `exp`), les `401 session_*` du rafraîchissement et
@@ -93,7 +96,7 @@ Ce que chacune coûte :
    |---|---|---|---|---|
    | `POST /v1/auth/nonce` | — | 200 `{nonce, expires_in: 600}` | 429 | 20/min par IP |
    | `POST /v1/auth/google` | `{id_token}` | 200 `{access_token, expires_in, refresh_token, account: {id, pseudo}}` | 401 `id_token_invalide` · 403 `compte_banni` · 429 | 20/min par IP |
-   | `POST /v1/auth/refresh` | `{refresh_token}` | 200 `{access_token, expires_in}` | 401 `session_inconnue` · `session_expiree` · `session_remplacee` · `session_fermee` · 403 `compte_banni` · 429 | 20/h par compte |
+   | `POST /v1/auth/refresh` | `{refresh_token}` | 200 `{access_token, expires_in}` | 401 `session_inconnue` · `session_expiree` · `session_remplacee` · `session_fermee` · 403 `compte_banni` · 429 | 20/h par compte à 15 min (décision 2) |
    | `POST /v1/auth/logout` | `{refresh_token}` | 204, toujours, même pour un jeton inconnu | 429 | par IP |
    | `GET /v1/compte` | Bearer | 200 `{id, pseudo}` | communes | par IP |
    | `PUT /v1/compte/pseudo` | Bearer, `{pseudo}` | 200 `{pseudo}` | 409 `pseudo_deja_choisi` · `pseudo_indisponible` · 422 `pseudo_format` · `pseudo_refuse` | 20/h par compte |

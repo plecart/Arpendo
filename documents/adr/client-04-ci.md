@@ -1,6 +1,6 @@
 # ADR client-04 — Ce que la CI vérifie du client
 
-**Statut : Proposé** · 6 décembre 2026 · chantier 8 · voie T.
+**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
 
 ## Contexte
 
@@ -48,7 +48,8 @@
    - les tests de domaine (`dotnet test`, ADR client-03) ;
    - les tests JVM du plugin (`./gradlew test` dans le harnais de l'ADR client-06) ;
    - le contrôle des `.meta` : tout fichier sous `client/Assets/` a son `.meta`, et tout `.meta`
-     a son fichier (ADR client-02) ;
+     a son fichier (ADR client-02). Le contenu d'un dossier `.androidlib` en est exempté : Unity
+     ne pose qu'un `.meta`, celui du dossier (ADR client-06) ;
    - la garde de taille des fichiers ajoutés (ADR client-01).
 2. **Il suit le gabarit des jobs existants** : pas de run sur une draft, tête extraite puis
    fusion explicite du trunk par l'ancre `*fusion`.

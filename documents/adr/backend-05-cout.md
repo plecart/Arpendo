@@ -1,6 +1,6 @@
 # ADR backend-05 — Coût mensuel
 
-**Statut : Proposé** · 4 et 5 décembre 2026 · chantier 4 bis · voie T pour le calcul. Le fournisseur et
+**Statut : Accepté** le 7 décembre 2026 · proposé les 4 et 5 décembre 2026 · chantier 4 bis · voie T pour le calcul. Le fournisseur et
 le cadre de charge ont été fixés par le mainteneur.
 
 ## Contexte

@@ -1,8 +1,8 @@
 # 04 bis — Hébergement du backend : ADR proposés
 
 4 décembre 2026, chantier 4 bis. Le point de départ est l'étude 04 du studio, statuée : SSE au premier
-plan, `api` à processus unique, `worker` séparé, Valkey et FCM retirés. Sept brouillons d'ADR, tous à
-l'état « Proposé », sont dans `adr/backend-01` à `backend-07`. Chaque capacité, quota et tarif a été
+plan, `api` à processus unique, `worker` séparé, Valkey et FCM retirés. Sept brouillons d'ADR, proposés ce
+jour-là et acceptés le 7 décembre 2026, sont dans `documents/adr/backend-01` à `backend-07`. Chaque capacité, quota et tarif a été
 vérifié à la source officielle le 4 décembre 2026. Les fiches détaillées sont dans les notes de la
 session, hors du dépôt.
 

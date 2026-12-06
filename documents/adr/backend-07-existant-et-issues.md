@@ -1,6 +1,6 @@
 # ADR backend-07 — Ce qui survit du code et de l'infra, et l'effet sur les issues
 
-**Statut : Proposé** · 4 décembre 2026 · chantier 4 bis · voie T. Les issues ne sont pas modifiées ici :
+**Statut : Accepté** le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis · voie T. Les issues ne sont pas modifiées ici :
 le chantier 9 les amende, par `/contradiction` et `repercussions`.
 
 ## Contexte
@@ -35,21 +35,24 @@ tombent avec la décision Unity : elles ne relèvent pas de cet ADR.
 
 ## Effet sur les issues ouvertes
 
+Ce tableau ne dit que l'effet de l'hébergement. Une issue reçoit aussi les retouches des autres ADR,
+chacun dans sa portée.
+
 | Issue | Effet |
 |---|---|
-| #37 alertes de coût, jeton Mapbox | Les critères Mapbox et Sentry sont inchangés. « Alerte globale Scaleway à 50 € puis 100 € HT » devient l'équivalent chez Hetzner, dont l'existence n'a pas été vérifiée : la facture y est bornée par la capacité (ADR 05). « Aucune alerte sur la VM ni sur PostgreSQL » reste vrai |
+| #37 alertes de coût, jeton Mapbox | Les critères Mapbox et Sentry sont inchangés. « Alerte globale Scaleway à 50 € puis 100 € HT » sort : la facture Hetzner est bornée par la capacité, et les alertes restent sur Mapbox et Sentry (ADR 05). « Aucune alerte sur la VM ni sur PostgreSQL » reste vrai |
 | #39 versions, release, piste interne | Côté backend : le tag promeut l'image construite sur `main` (ADR 04). La publication de l'AAB par la CI et `pubspec.yaml` tombent avec l'étude 04, décision 7, et le client Unity : hors de cet ADR |
 | #47 déploiement, préproduction, amorçage | **Gardée et retouchée.** La préproduction sort. Le pare-feu « 443 + 22 restreint » devient « 443, et 22 ouvert par la CI le temps d'un déploiement », par une règle du Cloud Firewall, ce qui rend `fail2ban` inutile. Le script d'amorçage vise une VM Hetzner et ajoute le conteneur `postgres` avec WAL-G, `pg-backup` et la Storage Box. Reste HITL : console Hetzner, ressources facturées |
 | #48 restauration et snapshots | « PITR activé sur l'instance managée » devient : archivage WAL-G actif, rétention de 7 jours notée. L'exercice restaure à une heure donnée dans un conteneur neuf, chronométré, et documenté dans `infra/`. « Snapshot de la VM » sort : la VM se reconstruit par le script d'amorçage, et la reconstruction se joue une fois. L'exercice se joue avant le premier testeur |
 | #49 rotation des secrets, matrice d'accès | La matrice cède la place au test « non-participant → 403 » par route (étude 04, décision 6). Entrent dans la rotation : le jeton d'API Hetzner de la CI, la clé SSH de déploiement, la clé SSH de la Storage Box, la clé de chiffrement WAL-G et le mot de passe PostgreSQL. Le mot de passe Valkey sort |
-| #80 jeton Mapbox émis par l'`api` | Inchangée : le `tk.` partagé est gardé en mémoire |
+| #80 jeton Mapbox émis par l'`api` | **Retouchée** : le cache du `tk.` partagé passe de Valkey à la mémoire de l'`api` à processus unique (ADR 01) |
 | #92 coordonnées dans les journaux | Inchangée : les journaux restent sur la VM (ADR 06) |
 
 ## Décision
 
 **[T] Le code et l'infra sont gardés et allégés, pas réécrits.** Le premier lot du backend retire
 Valkey, réécrit la migration initiale, puis ajoute `postgres` avec WAL-G et `pg-backup` au compose de
-production. Les sept issues sont amendées par le chantier 9, selon le tableau ci-dessus.
+production. Les issues que le tableau ci-dessus retouche sont amendées par le chantier 9.
 
 ## Conséquences
 

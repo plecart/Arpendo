@@ -1,6 +1,6 @@
 # ADR backend-06 — Localisation des données, RGPD et pages web dues à Google Play
 
-**Statut : Proposé** · 4 décembre 2026 · chantier 4 bis. Le fournisseur a été choisi par le
+**Statut : Accepté** le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis. Le fournisseur a été choisi par le
 mainteneur (Hetzner) ; la localisation et les pages relèvent de la voie T.
 
 ## Contexte
@@ -29,7 +29,7 @@ Sentry (erreurs). La région de stockage de Sentry n'a pas été vérifiée.
 
 1. **[V, tranché par le mainteneur le 4 décembre 2026] Hetzner, seul sous-traitant d'hébergement**,
    données en Allemagne. C'est conforme aux raisons du §13.7, mais pas à son choix de Scaleway (voir
-   `04-adr-backend.md`).
+   `documents/refonte/04-adr-backend.md`).
 2. **[T] Le DPA de Hetzner se coche dans le compte** avant le premier joueur, et le registre de
    traitement le référence.
 3. **[T] Les journaux restent sur la VM** : pilote `json-file` de Docker, rotation par taille, aucune
