@@ -14,7 +14,7 @@ Ordre de normativité : **en cas de contradiction, le rang le plus haut l'emport
 | 2 | `documents/reference/02-specification-ux.md` | l'interface des décisions du cadrage ; n'en rouvre aucune | le § concerné seul — le document **ne porte que l'état courant**, jamais d'historique |
 | 3 | `documents/reference/03-identite-visuelle.md` | direction « Relevé », close. Ses valeurs sont **intégrées** dans la spec UX §1.2, §1.5, §1.6, §3.4.1, §4 | le § concerné **et** son § miroir dans la spec UX — sinon les deux divergent |
 | 4 | `documents/adr/` — les ADR aux statuts « Accepté » et « Accepté sous réserve du contrat Mapbox » (`documents/adr/LISEZMOI.md`) | décisions techniques : hébergement, base, backend, authentification, client, CI, livraison. Les § du cadrage qu'un ADR remplace y **renvoient** ; un ADR met en œuvre les rangs 1 à 3 et n'en rouvre aucune règle | un **nouvel ADR** qui remplace l'ancien, passé à « Remplacé par … », et le renvoi du cadrage suit — un ADR accepté ne se réécrit pas. Un ADR se cite par le titre de sa section |
-| 5 | `documents/reference/04-chiffrage.md` | coûts d'hébergement et scénarios de montée en charge ; le coût mensuel renvoie à l'ADR `backend-05` | le § concerné |
+| 5 | `documents/reference/04-chiffrage.md` | coûts hors hébergement (Mapbox, Sentry, frais de compte) et alertes de budget ; le coût d'hébergement renvoie à l'ADR `backend-05` | le § concerné |
 | 6 | issues GitHub ouvertes | découpage et planification, **dérivés** des rangs 1 à 5 | le corps de l'issue, jamais un commentaire — voir `repercussions` |
 
 **Non normatif :** `documents/archive/` conserve le raisonnement et les options écartées. Rien ne
@@ -192,7 +192,7 @@ Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entren
   - `Graphify-Labs/graphify` — compatible `.dart`, **reporté** faute de code ; CLI déjà présente
   - `obra/superpowers` — chevauche `cycle-pr` / `pr-paralleles` / `triage` / `interroge-moi`
   - `thedotmack/claude-mem` — doublonne la mémoire native de Claude Code
-  - Strix (cadrage §13.10) — agent de pentest, pas un skill ; préproduction, plus tard
+  - Strix — agent de pentest, pas un skill ; sorti du MVP avec la préproduction (cadrage §13.10)
   - `sammcj/agentic-coding` (`writing-documentation-with-diataxis`) — la doc d'Arpendo est
     normative, `engineering:documentation` couvre le reste ; rangé en amont sous `Skills_disabled`
     (01/12/2026)

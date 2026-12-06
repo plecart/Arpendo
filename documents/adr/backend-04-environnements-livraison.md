@@ -54,7 +54,7 @@ construite sur `main`, par la CI et par SSH, derrière un pare-feu ouvert le tem
 
 **Le modèle de Spell Army s'applique à moitié** : le tag promeut, mais `main` ne déploie aucune
 préproduction tant que celle-ci est hors du MVP. Le jour où elle revient, c'est un second projet
-compose sur la même VM, avec une seconde base dans la même instance PostgreSQL (§13.7).
+compose sur la même VM, avec une seconde base dans la même instance PostgreSQL.
 
 ## Conséquences
 

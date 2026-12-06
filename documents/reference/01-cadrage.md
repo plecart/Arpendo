@@ -14,10 +14,13 @@
 > La **passe de ton** sur les textes de la spécification est faite (journal §18.5). Reste à produire :
 > le **PDF de spécification** (§17).
 >
-> **Architecture d'hébergement arrêtée :** un **serveur unique en UE**, tout en **conteneurs
-> Docker** (`caddy`, `api`, `worker`, `valkey`), plus **un seul service managé : PostgreSQL**.
-> **25,82 € HT / mois** au MVP. Détail, sources et scénarios de montée en charge dans
-> `04-chiffrage.md`.
+> **Refonte du 7 décembre 2026 :** les décisions techniques qu'elle a revues vivent dans les ADR
+> de `documents/adr/`. Les § qu'un ADR remplace y renvoient (journal §18.11).
+>
+> **Architecture d'hébergement arrêtée :** une **VM unique en UE**, tout en **conteneurs Docker**
+> (`caddy`, `api`, `worker`, `postgres`, `pg-backup`), **sans service managé**. **10,72 € HT / mois**
+> au MVP, pour 10 joueurs simultanés au plus. Décisions et calcul : ADR `backend-01` et
+> `backend-05`.
 >
 > Objectif final : produire un PDF de spécification complète du projet, de bout en bout
 > (produit, technique, hébergement, coûts, planning, risques).
@@ -49,7 +52,7 @@ Jeu mobile de conquête territoriale en géolocalisation réelle, façon « Turf
 - Le créateur choisit la **durée** : 30 min / 1 h / 2 h / 4 h / 24 h / 48 h / 1 semaine / 1 mois.
 - La carte est une **carte du monde vue du dessus** (moteur Mapbox), recouverte d'une grille **H3 résolution 10**.
 - Marcher sur un hexagone le fait passer à **sa couleur** : il rapporte **100 points**.
-- Les hexagones adverses sont **volables** en marchant dessus, avec un temps de recharge par joueur.
+- Les hexagones adverses sont **volables** en marchant dessus, avec un temps de recharge par victime.
 - Tous les joueurs d'une partie voient l'état du territoire en temps réel.
 - Le déplacement est **réel** : le personnage suit les coordonnées GPS (façon Pokémon Go).
 
@@ -85,7 +88,7 @@ Cette intention justifie plusieurs décisions de conception (verrou de vol, abse
 | RGPD | **Conforme dès le départ** |
 | Temps disponible | **Moins de 8 h / semaine** |
 | Design / UI-UX | **Explicitement repoussé** à une phase ultérieure |
-| Langues | **Français seul au MVP**, architecture i18n complète dès le jour 1 |
+| Langues | **Français seul au MVP**, dans une table de chaînes `fr` ; aucune chaîne en dur (§12.6) |
 
 > ⚠️ **Tension à arbitrer dans le PDF final :** « produit commercial » + « conforme RGPD » +
 > « scalable » avec moins de 8 h/semaine place le MVP à **6-9 mois calendaires**.
@@ -123,25 +126,26 @@ Le vol est **toujours possible**, indépendamment de la présence ou de l'absenc
 Un joueur absent n'a **aucune protection** — sinon la meilleure stratégie du jeu deviendrait
 « capturer beaucoup puis quitter », ce qui tuerait le jeu.
 
-**Verrou par joueur (et non par tuile) :** un joueur ne peut voler une tuile déjà possédée
-qu'une fois par période de recharge. Ce choix rend la traque **non rentable** : pendant la recharge,
-le joueur traqué a le temps de capturer plus d'une tuile neuve.
+**Verrou par victime (et non par tuile) :** un joueur ne vole la même victime qu'une fois par
+période de recharge, mais il peut voler les autres entre-temps. Ce choix rend la traque
+**perdante** : un chasseur qui suit un marcheur lui prend 48 tuiles d'écart par heure avec un verrou
+de 1 min, mais en perd 8 à 3 min et 24 à 5 min. Suivre une seule personne ne rapporte plus.
 
-| Durée de partie | Verrou de vol | Vols max théoriques |
+| Durée de partie | Verrou de vol | Vols max théoriques sur une même victime |
 |---|---|---|
-| 30 min | 1 min | 30 |
-| 1 h | 1 min | 60 |
-| 2 h | 2 min | 60 |
-| 4 h | 2 min | 120 |
+| 30 min | 3 min | 10 |
+| 1 h | 3 min | 20 |
+| 2 h | 3 min | 40 |
+| 4 h | 3 min | 80 |
 | 24 h | 5 min | 288 |
 | 48 h | 5 min | 576 |
 | 1 semaine | 5 min | 2 016 |
 | 1 mois | 5 min | 8 640 |
 
-**Implémentation :** colonne `steal_cooldown_seconds` sur la partie, figée à la création.
-Horodatage `last_steal_at` sur la participation du joueur — une valeur, pas un verrou par tuile.
-Le client reçoit la valeur et affiche un **compte à rebours visible** : sans lui, marcher sur une
-tuile adverse sans rien obtenir passera pour un bug.
+**Implémentation :** colonne `steal_cooldown_seconds` sur la partie, figée à la création : 3 min
+pour une partie de 4 h au plus, 5 min au-delà. Une date de dernier vol par couple voleur-victime,
+90 au plus par partie — pas un verrou par tuile. Le client reçoit la valeur et affiche un **compte
+à rebours visible** : sans lui, marcher sur une tuile adverse sans rien obtenir passera pour un bug.
 
 **Cohérence hors ligne :** le serveur applique le verrou dans l'ordre chronologique en rejouant
 le trajet. Le client applique la même règle en local, sinon il colore plusieurs tuiles puis
@@ -153,17 +157,18 @@ Acceptable.
 
 ### 4.3 Plafond de vitesse
 
-**50 km/h.** Au-delà, la position est **reçue mais ne capture rien**. Le joueur n'est ni bloqué,
-ni déconnecté : il traverse sans prendre de tuiles.
+**25 km/h**, la limite d'assistance des vélos électriques en Europe. Au-delà, la position est
+**reçue mais ne capture rien**. Le joueur n'est ni bloqué, ni déconnecté : il traverse sans prendre
+de tuiles.
 
 - Calcul **côté serveur** uniquement, sur les positions validées.
-- **Moyenne glissante sur les 3 dernières positions**, jamais sur un écart isolé : le GPS urbain
+- **Vitesse mesurée sur 30 s de déplacement net**, jamais sur un écart isolé : le GPS urbain
   dérive (sauts de 50 m entre immeubles) et simulerait des pics de vitesse sur un joueur immobile.
-- **Effet réel, formulé honnêtement** : marche, course et vélo passent sans difficulté ;
-  **route, autoroute et train sont exclus**. La **conduite urbaine (30-50 km/h) reste possible** —
-  c'est assumé : elle capture lentement et ne dénature pas le jeu.
-- **Intention du garde-fou** : empêcher qu'on capture ~1 500 tuiles depuis un TGV sans bouger de
-  son siège. Il ne s'agit pas de policer les modes de déplacement. Descendre le seuil créerait
+- **Effet réel, formulé honnêtement** : marche, course et vélo ordinaire passent ; **voiture, bus
+  et train sont exclus**, en ville comme sur route. La conduite urbaine ne capture plus : sous
+  50 km/h, elle capturait 8 fois plus que la marche et devenait la stratégie dominante.
+- **Intention du garde-fou** : empêcher qu'on capture sans se déplacer soi-même, depuis un TGV ou
+  une voiture. Il ne s'agit pas de policer les modes de déplacement. Descendre le seuil créerait
   surtout des faux positifs pénibles (cycliste en descente, joggeur au GPS qui dérive).
 
 **Retour visible au joueur — ajouté le 12 août 2026.** Pendant le dépassement, le client affiche,
@@ -210,7 +215,6 @@ Ceci **remplace** l'ancienne décision « tous les modes de déplacement autoris
   aux autres joueurs.
 - **Le créneau de « partie active » se libère immédiatement**, la neutralisation continue en
   tâche de fond. Sinon le joueur attend sans comprendre.
-- Le départ **désabonne des notifications push** de la partie.
 - Modélisation : `player_game.status` (`active` / `left`) + `left_at`.
 
 ### 4.5 Fin de partie
@@ -254,7 +258,7 @@ dans une même partie, sans recourir à un système de discriminants.
 reprendre le pseudo d'un joueur supprimé et apparaître dans des historiques où il n'a jamais joué.
 Coût : une ligne de pseudo réservé.
 
-> **Note de réversibilité :** l'instantané figé à la clôture (§8.3) protège déjà l'historique.
+> **Note de réversibilité :** l'instantané figé à la clôture (§8.4) protège déjà l'historique.
 > Ouvrir la modification du pseudo plus tard ne casserait donc rien. La décision est réversible.
 
 ### 5.2 Couleur et identité visuelle
@@ -330,8 +334,8 @@ l'app, sinon elle devient une nuisance quotidienne sur une partie longue.
 ### 7.1 Chargement
 
 - Navigation libre façon Google Maps / Waze.
-- **Chargement des hexagones par viewport**, avec **agrégation par cellules H3 parentes** au dézoom
-  (niveau de détail adaptatif). Charger tous les hexagones d'une partie mondiale est impossible.
+- **La partie part entière en gzip, puis en deltas.** Ni chargement par viewport, ni agrégation par
+  cellules H3 parentes au dézoom au MVP.
 
 ### 7.2 Rendu de la carte et empilement des calques
 
@@ -346,10 +350,11 @@ Conséquences :
 - Les tuiles sont rendues **opaques**, en couleur franche. Les routes passent par-dessus à 100 %
   d'opacité. La lisibilité de la carte et la lisibilité des couleurs joueur ne s'arbitrent plus
   l'une contre l'autre.
-- Le contraste des couleurs joueur n'a plus à être validé contre le fond de carte.
-  Simplifie également le futur travail sur les motifs (§5.2).
-- **L'opacité réduite à 60 % du mode hors ligne (§10) ne concerne que la couche hexagones**
-  et devient un signal clairement distinctif, puisque l'état normal est opaque.
+- Le contraste des couleurs joueur ne se valide plus contre les routes, qui passent par-dessus,
+  mais reste à valider contre le fond de carte : c'est la contrainte ΔE 15 ci-dessous.
+  L'empilement simplifie également le futur travail sur les motifs (§5.2).
+- **L'opacité de 60 % hors ligne est retirée.** Elle rapproche l'ocre et l'émeraude à ΔE 6,1 sur
+  sol clair. La coupure se dit par le bandeau et le header figé (§10.1).
 
 > ⚠️ **Point d'implémentation :** l'identifiant de la couche d'insertion dépend du style Mapbox
 > retenu. Il doit être un **paramètre de configuration**, jamais une valeur en dur — un changement
@@ -365,43 +370,36 @@ Conséquences :
 > *(La contrainte figurait au §3.2 de `02-specification-ux.md` ; elle remonte ici parce qu'elle
 > conditionne le choix du style, qui est une décision de cadrage.)*
 
-**Le fond de carte ne fait pas partie de l'identité visuelle** et n'a pas changé avec elle : il
-reste **clair dans tous les cas**, y compris quand l'interface est en mode sombre. Le choix du style
+**Le fond de carte ne fait pas partie de l'identité visuelle**, mais il suit le mode de
+l'interface : clair en mode clair, **sombre en mode sombre**. Le choix du style
 Mapbox et son réglage fin restent à faire à l'implémentation — le style retenu est **Mapbox
 Standard**, libellés désactivés, hexagones dans le slot `bottom` (`02-specification-ux.md` §3.2).
 
-### 7.3 Caméra — machine à trois états
+### 7.3 Caméra — deux états
 
 | État | Comportement | Transition |
 |---|---|---|
-| **Verrouillé** (défaut) | La caméra suit le marqueur, orientée selon la boussole | État de départ |
-| **Libre** | Exploration à volonté, bouton « Recentrer » affiché | Dès un déplacement latéral de la carte |
-| **Retour** | Animation vers le marqueur, puis verrouillage | Clic sur « Recentrer » |
+| **Suivi** (défaut) | La caméra suit le marqueur | État de départ. « Recentrer » y revient tout de suite, par un glissement vers le marqueur, et remet le nord |
+| **Libre** | Exploration à volonté, bouton « Recentrer » affiché | Dès un glissement de la carte à un doigt |
+
+Le retour au marqueur n'est pas un état : c'est l'animation de « Recentrer ». Pincer zoome — en
+mode suivi, centré sur le marqueur ; tourner à deux doigts fait pivoter la carte (§7.4).
+**Inclinaison fixe, zoom de 6 à 18.**
 
 **Règles impératives :**
 
-- **Le zoom ne casse jamais le verrouillage.** Seul un déplacement latéral fait basculer en mode
-  libre. Sinon le mode verrouillé devient inutilisable.
+- **Ni le zoom ni la rotation ne cassent jamais le suivi.** Seul un glissement à un doigt fait
+  basculer en mode libre. Sinon le mode suivi devient inutilisable.
 - **Aucun retour automatique après inactivité.** Le retour est toujours explicite.
 - **Le mode libre ne réduit pas la fréquence GPS.** La capture continue pendant l'exploration.
 - **Le bouton Recentrer sert d'indicateur d'état** : visible = mode libre. Un élément, deux fonctions.
 - **Le suivi est maintenu pendant une coupure réseau** : le GPS est indépendant du réseau.
 
-### 7.4 Orientation par boussole
+### 7.4 Orientation de la carte
 
-La caméra verrouillée s'oriente vers **la direction que regarde le joueur** (magnétomètre),
-pas vers le nord.
-
-**Réserves techniques à traiter :**
-
-- **Lissage obligatoire** de l'orientation + seuil en dessous duquel on ne tourne pas.
-  La boussole est bruitée (perturbations magnétiques, calibration, téléphone en poche) : sans
-  traitement, la carte tremble en permanence.
-- **Bascule automatique sur le cap GPS au-delà de ~5 km/h** : en déplacement, la direction du
-  trajet est plus fiable que la boussole. C'est ce que fait Waze.
-- **Repli propre** si le magnétomètre est absent ou incalibré : retour au nord, sans casser
-  le verrouillage.
-- Le magnétomètre tourne **uniquement en premier plan** (aucune carte à orienter en arrière-plan).
+**Manuelle.** La carte ne tourne jamais seule, ni selon la boussole ni selon la direction de
+marche : elle pivote à deux doigts, et « Recentrer » remet le nord (§7.3). La boussole n'est pas
+lue. Le marqueur ne suit pas le cap : il tourne avec la caméra quand la carte pivote.
 
 ### 7.5 Liste des participants
 
@@ -431,10 +429,10 @@ Justification produit : préserve la tension du jeu (découvrir un adversaire es
 > déjà publiques sur la carte par construction du jeu (§16). L'information reste à une granularité
 > acceptable.
 >
-> **Ce que la différence avec §11 conserve malgré tout de justifié :** §11 reste agrégé et sans
-> lieu, parce qu'un flux est **poussé et répété automatiquement** à tous les joueurs, alors que
-> §7.5 est **consulté à la demande**. Les deux règles ne se contredisent donc pas sur le fond :
-> elles traitent deux surfaces de nature différente.
+> **Ce qui reste de la différence avec §11 :** §11 reste agrégé et sans lieu. La distinction
+> « poussé » contre « consulté » ne tient plus, en revanche : la carte en direct, poussée à tous les
+> joueurs, trace un trajet tuile après tuile. **Cet écart est accepté par le porteur le 4 décembre
+> 2026** : le code de partie ne se partage qu'entre personnes de confiance (§16).
 >
 > **Seule conséquence à répercuter, hors architecture :** la mention affichée à l'entrée en partie
 > (§16) et la politique de confidentialité (§13.12) doivent couvrir non seulement les zones
@@ -561,7 +559,8 @@ Conséquences :
 pseudo, couleur, points, nombre de tuiles.
 
 - L'historique ne recalcule **jamais** rien à partir des tables d'hexagones.
-- Cela permet de purger les données de jeu volumineuses tout en gardant les classements 12 mois.
+- Cela permettrait de purger les données de jeu volumineuses sans perdre les classements ; aucune
+  purge n'est prévue au MVP (§12.3).
 - **Seuls les joueurs présents à la fin sont listés.** Un joueur parti termine à zéro : l'afficher
   serait déroutant, et l'omettre évite de conserver des données sur quelqu'un qui s'est retiré
   (bon réflexe RGPD).
@@ -588,7 +587,7 @@ pseudo, couleur, points, nombre de tuiles.
 **Approche retenue — GPS adaptatif :**
 
 - Premier plan : haute précision, ~1 Hz, rendu fluide.
-- Arrière-plan : mode économe, points espacés (10-30 s), envois groupés.
+- Arrière-plan : mode économe, un point tous les 50 m au plus, envois groupés.
 - Immobilité détectée : mise en veille quasi totale, réveil sur capteur de mouvement.
   **Le client n'envoie rien quand il est immobile** (pas de signal de vie : 96 requêtes pour
   ne rien dire sur 8 h serait exactement ce que l'économie de batterie cherche à éviter).
@@ -633,8 +632,7 @@ ouverte, vidant sa batterie pour rien.
 > notification exige une permission d'exécution. Refusée, **la notification du service de premier
 > plan n'est pas affichée** : le service tourne, son interface disparaît. Or §10.3 fonde tout son
 > dispositif d'alerte sur elle (« la notification permanente devient le canal d'alerte ») pour le
-> cas que ce même § qualifie de **dominant** — téléphone en poche, app fermée. Les trois
-> notifications push de §14.2 tombent avec.
+> cas que ce même § qualifie de **dominant** — téléphone en poche, app fermée.
 >
 > Ce niveau est **non bloquant** : la capture fonctionne intégralement sans notification. Le joueur
 > perd uniquement le fait d'être averti. Les composants existent déjà — même bandeau paramétré,
@@ -680,11 +678,11 @@ souterrain, zone blanche), **pas** permettre des heures de jeu hors ligne déver
 | Phase | Ce qui se passe | Affichage |
 |---|---|---|
 | **0 à 5 min** | Capture optimiste maintenue, positions empilées localement | Bandeau discret : « Connexion instable » |
-| **Au-delà de 5 min** | Capture arrêtée, file locale purgée, carte **navigable** mais couche de jeu à **60 % d'opacité** | Bandeau persistant : « Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. » |
+| **Au-delà de 5 min** | Capture arrêtée, file locale purgée, carte **navigable**, couche de jeu à pleine opacité, header figé | Bandeau persistant : « Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. » |
 | **Après ~30 s de plus** | Idem, tentatives espacées | Même bandeau + bouton « Réessayer » |
 
-**Au retour du réseau :** reprise **silencieuse**. Le bandeau disparaît, les couleurs reviennent,
-la tuile courante est capturée immédiatement (règle unique : *à chaque position reçue, l'hexagone
+**Au retour du réseau :** reprise **silencieuse**. Le bandeau disparaît, le header reprend, la
+tuile courante est capturée immédiatement (règle unique : *à chaque position reçue, l'hexagone
 courant est capturé s'il est capturable*). Les tuiles traversées hors ligne au-delà de la fenêtre
 sont perdues. Aucune modale, aucune confirmation.
 
@@ -694,8 +692,10 @@ sont perdues. Aucune modale, aucune confirmation.
   fermer et la relancer — ce qui **tue le service d'arrière-plan** et donc la capture. On produirait
   exactement le dommage qu'on cherche à éviter. Les tuiles Mapbox sont en cache et l'état des
   hexagones est connu : explorer hors ligne fonctionne et ne trompe personne.
-- **Opacité réduite, pas désaturation.** La désaturation rendrait deux joueurs aux teintes voisines
-  indistinguables — or c'est précisément pendant une coupure qu'on regarde la carte.
+- **Ni opacité réduite, ni désaturation.** L'opacité réduite rapproche l'ocre et l'émeraude
+  (§7.2) ; la désaturation rendrait deux joueurs aux teintes voisines indistinguables — or c'est
+  précisément pendant une coupure qu'on regarde la carte. La coupure se dit par le bandeau et le
+  header figé (§10.1).
 - **La fenêtre se mesure côté serveur**, sur l'horodatage d'arrivée. Jamais sur l'horloge du client,
   contournable en changeant l'heure du téléphone.
 - **La fenêtre ne se déclenche que sur un échec réseau constaté**, jamais sur un silence.
@@ -703,8 +703,8 @@ sont perdues. Aucune modale, aucune confirmation.
   n'émet rien et n'a rien à faire valider — il n'y a donc rien à invalider.
 - **Le client connaît la limite** et arrête d'empiler au-delà. Sinon il colore pendant vingt minutes
   puis décolore une centaine de tuiles d'un coup.
-- **Ne pas confondre « hors ligne » et « en veille ».** Le mode économe espace déjà les envois de
-  10-30 s ; ce n'est pas une coupure.
+- **Ne pas confondre « hors ligne » et « en veille ».** Le mode économe espace déjà les points et
+  groupe les envois (§9.1) ; ce n'est pas une coupure.
 - **Reconnexion avec espacement progressif** (1 s, 2 s, 4 s… plafonné à ~30 s). Jamais de boucle
   serrée : cela vide la batterie précisément quand le réseau est mauvais, donc quand la radio
   consomme le plus. Le bouton « Réessayer » court-circuite l'attente.
@@ -748,7 +748,7 @@ existence sociale.
 
 Le flux est potentiellement un **capteur de position** : « Y a volé une tuile de X » indique que Y
 était à un endroit précis (une tuile de X, visible sur la carte) à un instant précis. Répété, cela
-reconstitue un trajet en temps réel — soit exactement ce que §7.4 écarte.
+reconstitue un trajet en temps réel — soit exactement ce que §7.5 écarte.
 
 1. **Aucun événement ne nomme un lieu.** Jamais de coordonnées, jamais de tuile identifiée, jamais
    de nom de quartier. Uniquement des comptes, des joueurs, des durées.
@@ -757,15 +757,15 @@ reconstitue un trajet en temps réel — soit exactement ce que §7.4 écarte.
    lisibilité : sans elle, un joueur actif produit ~40 lignes/heure.
 
 > **Surface d'affichage du flux — décision du 13 août 2026.** Le flux n'est pas une liste rangée
-> dans un onglet : il vit **en permanence en bas à gauche de la carte**, sous la forme d'une pile de
-> quatre entrées dont les plus anciennes s'effacent progressivement, avec une modale au tap pour
-> l'historique complet. La spécification est en §7.2.1 et §7.2.2 de `02-specification-ux.md`.
+> dans un onglet : il vit **en permanence en bas à gauche de la carte**, sous la forme d'une pile
+> réduite à **une ligne** — la dernière entrée, lue comme un seul nœud —, avec une modale au tap
+> pour l'historique complet. La spécification est en §7.2.1 et §7.2.2 de `02-specification-ux.md`.
 >
 > Deux motifs. **Le premier tient au §11 lui-même** : ce paragraphe justifie l'existence du flux par
 > le fait que « sur une partie longue entre gens dispersés, il ne se passe visiblement rien ». Un
 > journal qu'il faut aller chercher sous deux tapes ne remplit pas cette fonction. **Le second est
 > architectural** : un chat en direct, envisagé après le MVP, a exactement cette forme — le plus
-> récent en bas, l'historique qui s'efface au-dessus, un tap pour tout voir. Le construire ainsi
+> récent en bas, un tap pour tout voir. Le construire ainsi
 > maintenant fait du chat un **changement de source de données**, pas un nouveau composant.
 >
 > Les deux règles ci-dessus restent **intégralement en vigueur** : la pile affiche des entrées
@@ -773,12 +773,13 @@ reconstitue un trajet en temps réel — soit exactement ce que §7.4 écarte.
 
 ### 11.2 Format d'une entrée
 
-Chaque entrée est préfixée par **un horodatage** et **une bande de distance**.
+Chaque entrée est préfixée par **un horodatage**. La bande de distance décrite ci-dessous n'est
+pas au MVP : elle attend l'étude des entrées du flux, avec le centre de gravité qui la calcule.
 
 **Horodatage :** relatif en dessous d'une heure (« il y a 12 min »), absolu au-delà
 (« Hier 18 h 42 »). Aucun risque, information utile.
 
-**Bande de distance — trois paliers grossiers, jamais une valeur chiffrée :**
+**Bande de distance (hors MVP) — trois paliers grossiers, jamais une valeur chiffrée :**
 
 | Bande | Portée |
 |---|---|
@@ -813,13 +814,16 @@ l'entrée du flux ; **le client calcule la bande localement**, avec sa propre po
 
 ### 11.3 Scénarios retenus
 
-**Structurels — ils rythment la partie**
+**Structurels — ils rythment la partie, et sont les seuls du MVP**
 
 - Un joueur rejoint la partie
 - Un joueur quitte définitivement — **avec le nombre de tuiles libérées** (événement majeur :
   du territoire redevient disponible pour tous)
 - Fin de partie imminente (1 h, puis 10 min)
 - Fin de partie
+
+> **Hors MVP.** Les scénarios suivants — progression, confrontation, performance — attendent
+> l'étude des entrées du flux et du seuil du « rythme exceptionnel ».
 
 **Progression — le cœur du flux**
 
@@ -849,7 +853,8 @@ l'entrée du flux ; **le client calcule la bande localement**, avec sa propre po
 
 ### 11.5 Fréquence et implémentation
 
-**Fréquence du bilan agrégé selon la durée de partie** (même logique de paliers que le verrou de vol) :
+**Pas de bilan agrégé au MVP** (§11.3). Le jour où il viendra, sa **fréquence selon la durée de
+partie** (même logique de paliers que le verrou de vol) :
 
 | Durée de partie | Fréquence du bilan |
 |---|---|
@@ -879,12 +884,15 @@ domaine** prévu pour le futur back-office (§12). Une seule source, deux usages
 | Mode invité | **Non.** Une identité liée à l'appareil disparaît à la réinstallation (perdre une partie d'un mois en changeant de téléphone), impose un flux de conversion invité→compte notoirement bugué, et un identifiant d'appareil reste une donnée personnelle |
 | Apple | Repoussé — Apple ne l'impose qu'à la publication sur l'App Store (phase 2) |
 
-**Abstraction obligatoire :** table `auth_identity` (`provider`, `provider_user_id`, `user_id`),
-et non un `google_id` collé sur la table `user`. Ajouter Apple devient une ligne de configuration,
-pas un refactor.
+**Abstraction obligatoire :** table `auth_identity` (`provider`, `provider_user_id`, `account_id`),
+et non un `google_id` collé sur la table `account` (`user` est un mot réservé de PostgreSQL). Le
+fournisseur est borné par une contrainte `CHECK (provider IN ('google'))` : ajouter Apple passe par
+une migration d'une ligne qui l'élargit, pas par un refactor (ADR `backend-10`).
 
-**Sessions :** jeton d'accès court (~15 min) + jeton de rafraîchissement long (90 jours) avec
-**rotation et détection de réutilisation** (un jeton rejoué invalide toute la famille).
+**Sessions :** jeton d'accès court (15 min) + jeton de rafraîchissement long (90 jours glissants),
+**sans rotation au MVP**, révocable en base. Ce qui compense l'absence de rotation — un seul
+détenteur, une session par compte, l'empreinte seule en base — et le contrat des routes : ADR
+`backend-09`.
 
 Justification : le service en arrière-plan doit pouvoir s'authentifier **sans aucune interface**,
 potentiellement des semaines après la dernière ouverture. La reconnexion silencieuse Google n'est
@@ -905,13 +913,14 @@ de compte.
 **Obligatoire pour Google Play** (chemin dans l'app **et** URL web accessible sans installer l'app)
 et pour le RGPD (droit à l'effacement, art. 17).
 
-**Soft-delete + purge différée :**
+**Effacement immédiat, en une transaction** (ADR `backend-10`) :
 
 1. Pseudo anonymisé en « Joueur supprimé » dans les instantanés
 2. Couleur libérée
-3. Hexagones neutralisés
-4. Compte désactivé immédiatement
-5. **Purge complète à 30 jours**
+3. Hexagones neutralisés : ils redeviennent libres
+4. Pseudo, identifiant Google (`sub`) et jetons de session **effacés aussitôt** ; les captures
+   restent au journal, anonymes, pour que les scores des autres restent justes
+5. **Purge à 30 jours du reste seulement** (journaux du serveur), par script documenté
 
 > **Application directe de DRY :** la neutralisation des hexagones est **exactement le même code**
 > que le départ définitif (§4.4). Une seule fonction, deux appelants.
@@ -921,11 +930,11 @@ et pour le RGPD (droit à l'effacement, art. 17).
 | Donnée | Rétention |
 |---|---|
 | **Traces GPS brutes** (`position_batch`) | **72 h**, purge automatique par job planifié |
-| **Événements de capture** (`capture_event`) | **12 mois** après la fin de la partie |
-| **Instantanés de résultats** | **12 mois** |
+| **Événements de capture** (`capture_event`) | **Aucune purge au MVP** : le classement se recalcule depuis ce journal. Anonymes après la suppression du compte (§12.2) |
+| **Instantanés de résultats** | **Aucune purge au MVP** |
 | **Statistiques dérivées, agrégées et anonymes** | **Indéfiniment** — aucun identifiant de compte, aucune donnée de localisation |
-| Statistiques **nominatives** (rattachées à un `user_id`) | Suivent le sort du compte : purge à la suppression |
-| Toutes données du compte | **Purge immédiate** à la suppression de compte (+30 j de soft-delete) |
+| Statistiques **nominatives** (rattachées à un `account_id`) | Suivent le sort du compte : purge à la suppression |
+| Toutes données du compte | **Effacement immédiat** à la suppression de compte, sans délai de 30 jours ; journaux du serveur purgés à 30 jours (§12.2) |
 
 **Les statistiques n'ont pas besoin des traces GPS brutes.** Les événements de capture contiennent
 tuile, joueur et horodatage — soit tout ce qu'il faut pour calculer distance parcourue, rythme,
@@ -939,10 +948,11 @@ exploitable.
 
 - **Agrégées et anonymes** (totaux par partie, distributions, moyennes — *sans* identifiant de
   compte) → conservées indéfiniment. Aucune donnée personnelle, donc aucune contrainte de rétention.
-- **Nominatives** (rattachées à un `user_id`) → **données personnelles**, purgées avec le compte
-  comme tout le reste. Un `user_id` reste un identifiant même sans coordonnées.
+- **Nominatives** (rattachées à un `account_id`) → **données personnelles**, purgées avec le
+  compte comme tout le reste. Un `account_id` reste un identifiant même sans coordonnées.
 
-Les événements de capture restent purgés à 12 mois.
+Les événements de capture ne sont pas purgés au MVP : détachés du compte à sa suppression, ils
+sont anonymes.
 
 **Justification du compromis sur les traces brutes :** ne rien persister est impraticable
 (la validation hors ligne et le débogage des captures contestées les exigent) ; tout conserver est
@@ -962,12 +972,12 @@ résoudrait pas le vrai problème — le coût vient du volume de lignes et du r
 - **Identifiants en UUIDv7** : triables et non énumérables.
 - **Rate limiting** sur le **nombre de requêtes** par compte et par IP — anti-abus et anti-bot,
   **jamais sur le nombre de captures** (ce serait une limite de vitesse déguisée, redondante avec
-  le plafond de 50 km/h de §4.3).
+  le plafond de 25 km/h de §4.3).
 - **Taille maximale des lots** de positions envoyés.
 - **Bornes de validité** sur les horodatages clients.
-- **Pagination plafonnée** sur toutes les réponses d'API.
 - **Plafond de lignes par partie** côté stockage (ex. 500 000) avec **alerte monitoring bien avant**.
-- L'**agrégation par cellules parentes** (§7.1) absorbe la charge d'affichage.
+- **Ni pagination ni agrégation par cellules parentes au MVP** : la partie part entière, puis en
+  deltas (§7.1).
 
 > **À faire pendant le développement :** une fois le framework mobile et le backend arbitrés (§13),
 > chaque choix technologique arrive avec sa propre checklist de sécurité (validation d'entrées,
@@ -979,7 +989,7 @@ résoudrait pas le vrai problème — le coût vient du volume de lignes et du r
 
 1. **Le serveur est autoritaire dès le MVP.** Sans cela, brancher l'anti-triche plus tard impose
    de tout réécrire.
-2. **Le plafond de 50 km/h** élimine le GPS simulé grossier et exclut voiture et train.
+2. **Le plafond de 25 km/h** élimine le GPS simulé grossier et exclut voiture et train.
 3. **La fenêtre hors ligne de 5 min** est elle-même un plafond : plus de déversement massif possible.
 
 Garde-fou supplémentaire recommandé, quasi gratuit : lecture du flag `isMock` d'Android.
@@ -997,7 +1007,7 @@ Garde-fou supplémentaire recommandé, quasi gratuit : lecture du flag `isMock` 
 | **Couche de services** portant la logique métier, indépendante du transport | Back-office appelant les mêmes fonctions, aucune règle réécrite |
 | **Journal d'événements de domaine** structuré | Audit, débogage, **et flux d'activité (§11)** |
 | Champ `status` sur le compte (`active` / `banned`), vérifié à l'authentification | Bannir = une requête, aujourd'hui manuelle, demain via interface |
-| **Préférences de notification par catégorie** (fin de partie / réengagement / événements) | Ajouter le push de réengagement sans rendre impossible sa désactivation |
+| **Rien pour le push**, qui reste ajoutable : ses préférences par catégorie viendront avec le jeton d'appareil, dans leur propre table, comme `auth_identity` pour les fournisseurs (§14.2) | Ajouter le push de réengagement sans rendre impossible sa désactivation |
 | Architecture de score extensible | Autres sources de points post-MVP |
 | UUIDv7 stables | Back-office, support, débogage |
 
@@ -1017,12 +1027,13 @@ Tous les sujets sont tranchés. Cette section documente les décisions **et leur
 afin qu'elles ne soient pas rouvertes sans raison nouvelle.
 
 Les sections d'hébergement (§13.0, §13.7 à §13.11) ont été **réécrites le 10 août 2026** après le
-chiffrage : elles ne présentent plus d'options, seulement l'architecture retenue.
+chiffrage : elles ne présentent plus d'options, seulement l'architecture retenue. Elles ont été
+revues le 7 décembre 2026 avec la refonte : ce qu'un ADR a remplacé y renvoie (§18.11).
 
 ### 13.0 Vue d'ensemble de l'infrastructure
 
-**Un serveur unique en Union européenne, tout en conteneurs Docker, plus un seul service managé :
-PostgreSQL.**
+**Une VM unique en Union européenne, tout en conteneurs Docker, base comprise : aucun service
+managé** (ADR `backend-01`).
 
 ```mermaid
 graph TB
@@ -1030,24 +1041,21 @@ graph TB
         UI["Écrans<br/>Connexion · Menu · Jeu · Scores<br/>+ Modale Paramètres partagée"]
         MAP["mapbox_maps_flutter (officiel)<br/>Style minimaliste sans texte<br/>Calque hexagones SOUS les routes<br/>LocationPuck3D — modèle glTF"]
         LOC["LocationProvider (interface abstraite)<br/>└─ impl. Tracelet — Apache 2.0<br/>Service premier plan + notif. permanente<br/>Kalman · détection isMock · reprise HTTP"]
-        LDB["Cache local<br/>Tuiles Mapbox · viewport · file de positions"]
+        LDB["Cache local<br/>Tuiles Mapbox · partie · file de positions"]
     end
 
     subgraph VM["🖥️ SERVEUR UNIQUE — VM Linux, UE, docker compose"]
         CADDY["conteneur caddy<br/>Reverse proxy · TLS Let's Encrypt auto<br/>⚠️ SEUL conteneur exposé — port 443"]
-        API["conteneur api — Python 3 / FastAPI<br/>REST + SSE · Pydantic · mypy strict<br/>non-root · système de fichiers en lecture seule"]
-        WRK["conteneur worker — SÉPARÉ<br/>⚠️ jamais fusionné avec api<br/>Fin de partie · neutralisation par lots<br/>Purge 72 h · bilans du flux · push"]
-        VLK["conteneur valkey<br/>1. Pub/Sub worker → api → SSE<br/>⚠️ indispensable dès aujourd'hui<br/>2. Cache partagé — classement, viewports<br/>3. Compteurs de rate limit<br/>4. Verrous distribués (préparé, inutile à 1 worker)<br/>❌ aucun port publié · mot de passe requis"]
-    end
-
-    subgraph MAN["🗄️ SEUL SERVICE MANAGÉ"]
-        PG["PostgreSQL managé — UE<br/>H3 en BIGINT + colonnes parentes<br/>❌ aucune extension requise<br/>Sauvegardes automatiques + PITR<br/>🔒 réseau privé — aucune IP publique"]
+        API["conteneur api — Python 3 / FastAPI<br/>REST + SSE · Pydantic · mypy strict<br/>processus unique — diffuse la SSE depuis sa mémoire<br/>non-root · système de fichiers en lecture seule"]
+        WRK["conteneur worker — SÉPARÉ<br/>⚠️ jamais fusionné avec api<br/>Fin de partie · neutralisation par lots<br/>Purge 72 h"]
+        PG["conteneur postgres — PostgreSQL 17<br/>H3 en BIGINT + colonnes parentes<br/>❌ aucune extension requise<br/>❌ aucun port publié"]
+        PGB["conteneur pg-backup — même volume<br/>sauvegarde de base quotidienne<br/>rétention 7 jours"]
     end
 
     subgraph EXT["🔌 EXTERNES"]
         GOOG["Google Identity — SSO<br/>JWKS en cache local (TTL)"]
         MBX["Mapbox — tuiles<br/>jeton temporaire d'1 h émis par l'api<br/>❌ aucun jeton dans l'APK"]
-        FCM["FCM — push"]
+        STB["Hetzner Storage Box BX11<br/>archives WAL-G chiffrées<br/>restauration à la minute sur 7 jours"]
         SENTRY["Sentry — plan Developer<br/>⚠️ scrubbing PII obligatoire<br/>+ 1 moniteur d'uptime inclus"]
     end
 
@@ -1063,16 +1071,16 @@ graph TB
     UI -.->|"SSE — premier plan seul"| CADDY
     MAP -.->|tuiles| MBX
     CADDY -->|"proxy · flush immédiat pour la SSE"| API
-    API <--> VLK
-    WRK -.->|"publie les événements"| VLK
-    VLK -.->|"fan-out vers les clients SSE"| API
-    API <-->|"réseau privé"| PG
-    WRK <-->|"réseau privé"| PG
+    API <-->|"réseau Docker interne"| PG
+    WRK <-->|"réseau Docker interne"| PG
+    WRK -.->|"NOTIFY — fin, neutralisation"| PG
+    PG -.->|"LISTEN — fan-out vers les clients SSE"| API
+    PG -->|"WAL-G — WAL, chaque minute"| STB
+    PGB -->|"WAL-G — sauvegarde de base"| STB
     API -.-> GOOG
-    WRK -.-> FCM
     API & WRK -.-> SENTRY
     GH --> DEP
-    DEP -->|"sur le serveur, dans le réseau privé"| API
+    DEP -->|"sur la VM, dans le réseau Docker interne"| API
     DEP -->|"migrations"| PG
 ```
 
@@ -1080,20 +1088,19 @@ graph TB
 
 - **Tout ce qui tourne est un conteneur.** Aucun processus n'est installé directement sur l'hôte.
   L'hôte ne fait qu'exécuter Docker.
-- **Un seul conteneur est exposé à Internet : `caddy`, sur le port 443.** `api`, `worker` et
-  `valkey` n'ont **aucun port publié** et ne sont joignables que depuis le réseau Docker interne.
+- **Un seul conteneur est exposé à Internet : `caddy`, sur le port 443.** `api`, `worker`,
+  `postgres` et `pg-backup` n'ont **aucun port publié** et ne sont joignables que depuis le réseau
+  Docker interne.
 - **Le worker est un conteneur séparé de l'api.** C'est ce qui empêche une tâche planifiée de
   s'exécuter plusieurs fois (§13.9, règle 2). Les fusionner est la seule erreur de déploiement
   capable de casser silencieusement une règle d'architecture.
-- ⚠️ **Le chemin `worker → valkey → api → SSE` est la raison pour laquelle Valkey existe
-  dès aujourd'hui.** Le worker produit les événements que les joueurs doivent voir en temps réel
-  (fin de partie, bilans agrégés du flux §11.5, neutralisation progressive §4.4) ; les connexions
-  SSE, elles, vivent dans le conteneur `api`. **Deux processus distincts, donc un bus partagé
-  obligatoire — même avec une seule instance d'API.** Voir §13.8.
-- **PostgreSQL est le seul service managé, et il n'a pas d'IP publique** : il est raccordé au
-  réseau privé du serveur. C'est le seul composant dont la perte serait irréversible, donc le seul
-  qui justifie de payer pour des sauvegardes automatiques et du PITR. **Conséquence directe : les
-  migrations ne peuvent pas être jouées depuis un runner GitHub** — voir §13.9, règle 3.
+- **Valkey reste dehors.** L'`api`, processus unique, diffuse depuis sa mémoire les captures
+  qu'elle applique. Elle apprend les événements du worker (fin, neutralisation progressive §4.4)
+  par `LISTEN/NOTIFY` de PostgreSQL. Voir §13.8.
+- **PostgreSQL tourne dans un conteneur sur la VM, sans port publié** (ADR `backend-03`). C'est le
+  seul composant dont la perte serait irréversible : WAL-G archive son journal sur une Storage Box,
+  et la restauration à la minute couvre 7 jours. **Conséquence directe : les migrations ne peuvent
+  pas être jouées depuis un runner GitHub** — voir §13.9, règle 3.
 
 ### 13.1 Framework mobile — Flutter
 
@@ -1113,8 +1120,9 @@ pour iOS, irréaliste à moins de 8 h/semaine.
 > complètes uniquement via couches custom Three.js — hors périmètre MVP.
 
 > **Budget du modèle — arrêté le 13 août 2026 avec l'identité visuelle.**
-> **320 à 400 triangles**, une seule mesh fermée, matériau `KHR_materials_unlit` (aplat pur, aucun
-> éclairage à calculer), contour par *backface hull* à +3 %, aucune ombre portée. Le modèle est
+> **320 à 400 triangles**, une seule mesh fermée, **un modèle et sa texture**. Aucun éclairage à
+> calculer : le modèle est **ombré en deux tons peints dans sa texture** — sans ombrage, un objet 3D
+> se lit comme un autocollant. Coque inversée intégrée, liseré unique, aucune ombre portée. Le modèle est
 > **teinté par instance** — remplacement de la couleur de base d'un seul matériau — ce qui **lève
 > par avance le risque des « 10 fichiers glTF »** signalé en §15.2 de `02-specification-ux.md` :
 > un fichier suffit, et le repli à 10 fichiers reste disponible si le SDK refuse la teinture
@@ -1141,7 +1149,7 @@ Ce qui a emporté la décision, au-delà de la gratuité :
 - **Détection de position simulée multi-couches** (`isMock`, satellites, horloge monotone)
   → c'est le garde-fou anti-triche de §12.5, gratuit.
 - **Filtre de Kalman étendu** sur les coordonnées → c'est le lissage exigé en §4.3 pour éviter
-  que la dérive GPS urbaine déclenche à tort le plafond de 50 km/h.
+  que la dérive GPS urbaine déclenche à tort le plafond de 25 km/h.
 - **Moteur de reprise HTTP** (backoff exponentiel, `Retry-After`, report sur perte de
   connectivité) → c'est §10 implémenté.
 
@@ -1215,8 +1223,9 @@ mais écosystème serveur restreint et binding H3 peu éprouvé — un second pa
 > **Piège évité.** `h3-pg` existe (maintenu sous PostGIS, Apache 2.0, type natif `h3index`).
 > Mais **Supabase Cloud ne propose qu'une liste fermée d'extensions pré-approuvées et h3 n'en fait
 > pas partie** — demandes ouvertes depuis 2022. La même logique vaut chez la plupart des PostgreSQL
-> managés. **Choisir h3-pg = s'imposer un PostgreSQL auto-hébergé**, donc sauvegardes, correctifs
-> et HA à sa charge. Inacceptable à moins de 8 h/semaine.
+> managés. Le PostgreSQL du projet est désormais en conteneur sur la VM (ADR `backend-03`) : ce
+> piège n'existe plus, mais le calcul de H3 dans le backend est gardé, parce qu'il est portable.
+> La base devient la charge du mainteneur — environ une journée de mise en place, estimée.
 
 **Solution retenue : H3 calculé dans le backend, stocké en entiers.**
 
@@ -1224,12 +1233,10 @@ mais écosystème serveur restreint et binding H3 peu éprouvé — un second pa
 |---|---|
 | Coordonnées → index de cellule | Backend (`h3-py`), à l'insertion |
 | Cellule → cellule parente | Backend, à l'insertion |
-| Requête par viewport | **SQL sur colonnes entières indexées** |
 
 Chaque tuile stocke son index H3 **et deux colonnes parentes dénormalisées** (ex. résolutions 7
-et 5). Le viewport se traduit en quelques cellules parentes calculées côté backend, puis la requête
-devient `WHERE parent_res7 IN (...)` sur un index B-tree. Plus rapide qu'un appel d'extension, et
-fonctionne sur **n'importe quel** PostgreSQL.
+et 5). Au MVP, il n'y a pas de requête par viewport : la partie part entière, puis en deltas
+(§7.1). Le calcul dans le backend fonctionne sur **n'importe quel** PostgreSQL.
 
 Coût : deux colonnes redondantes, calculées une fois à la capture, jamais modifiées. Dénormalisation
 assumée, **pas** duplication de logique — la règle H3 reste écrite à un seul endroit.
@@ -1242,84 +1249,30 @@ choix d'hébergement redevient libre.
 
 ### 13.7 Hébergement
 
-**Un serveur unique en Union européenne, exécutant `docker compose`, plus PostgreSQL managé.**
+**Une VM unique en Union européenne, chez Hetzner, exécutant `docker compose`, base comprise.**
+Les décisions et leurs raisons vivent dans les ADR de `documents/adr/` :
+
+| Sujet | ADR |
+|---|---|
+| Modèle d'hébergement : VM CX23 à Nuremberg (repli à Helsinki), `caddy` seul exposé, `api` à processus unique, `worker`, `postgres` sans port publié, `pg-backup` | `backend-01` |
+| La base et sa sauvegarde : PostgreSQL 17 en conteneur, WAL-G vers une Storage Box BX11, restauration à la minute sur 7 jours | `backend-03` |
+| Environnements et livraison : le poste et la production, sans préproduction ; un tag `v*` promeut l'image construite sur `main` | `backend-04` |
+| Coût mensuel, et montée de taille sur signal observé | `backend-05` |
+| Localisation des données, DPA, pages web dues à Google Play | `backend-06` |
 
 Trois raisons de rester chez un fournisseur européen : les données incluent de la géolocalisation
 et l'hébergement en UE simplifie fortement le dossier RGPD ; la latence est meilleure pour des
 joueurs francophones ; pas d'exposition au CLOUD Act.
 
-#### Ce qui tourne où
+Les noms de domaine `arpendo.com` et `arpendo.fr` sont réservés chez Scaleway depuis le 30 août
+2026, qui garde leur DNS (ADR `backend-06`).
 
-| Composant | Où | Pourquoi |
-|---|---|---|
-| `caddy`, `api`, `worker`, `valkey` | **Conteneurs sur une VM** | La charge réelle du MVP est de ~0,07 requête/seconde. Tout service managé au-delà de la base achèterait du confort d'exploitation, pas de la capacité |
-| **PostgreSQL** | **Managé** | Sauvegardes automatiques, PITR et correctifs de sécurité sur la seule donnée irremplaçable du projet. C'est le meilleur retour sur temps investi de toute la section 13 |
-
-**PostgreSQL managé est possible uniquement grâce à §13.6** — aucune extension requise, H3 calculé
-dans le backend et stocké en BIGINT. C'est aussi ce qui rend le fournisseur interchangeable :
-migrer la base, c'est un `pg_dump` puis un `pg_restore`.
-
-#### Fournisseur retenu : Scaleway pour les deux
-
-Le serveur **et** la base chez le même fournisseur, pour une raison de sécurité et non de prix :
-la base managée est alors raccordée au **réseau privé** du serveur et **n'expose aucune IP
-publique**. Un serveur chez un hébergeur et la base chez un autre obligeraient à exposer
-PostgreSQL sur Internet derrière une liste d'IP autorisées — inacceptable pour une base contenant
-des données de géolocalisation.
-
-*(Le raccordement de l'instance de base au Private Network est à valider à la création — les
-Private Networks sont gratuits.)*
-
-#### Dimensionnement et coût — tarifs relevés à la source le 10 août 2026, HT, région Paris
-
-| Poste | Offre | € HT/mois |
-|---|---|---|
-| Serveur applicatif | **DEV1-S** — 2 vCPU, 2 Go | 6,56 |
-| Disque du serveur | Block Storage 5K, 20 Go | 1,99 |
-| Sauvegarde image du serveur | Snapshot 20 Go | 0,64 |
-| IPv4 flexible | 0,005 €/h | 3,65 |
-| **PostgreSQL managé** | **DB-DEV-S** — 2 vCPU, 2 Go | 11,39 |
-| Stockage + sauvegarde de la base | 10 Go + 10 Go | 1,29 |
-| Noms de domaine `.com` + `.fr` | 12,34 + 5,98 €/an | 1,53 |
-| Réseau privé · DNS · TLS · pare-feu | | 0,00 |
-| Mapbox · Sentry · Tracelet | | 0,00 |
-| **TOTAL** | | **27,05 € HT** |
-| | | **32,46 € TTC** |
-
-> **Les prix Scaleway sont hors taxes.** Le compte est au nom d'un **particulier** (tranché le
-> 30 août 2026) : ajouter 20 % de TVA, non récupérable. **Le TTC est le budget de référence.**
-
-**État de la commande (30 août 2026, issue #30).** Seuls les **noms de domaine** sont engagés :
-`arpendo.com` et `arpendo.fr` sont réservés chez Scaleway, soit 1,53 € HT/mois sur les 27,05 du
-tableau. **Aucune ressource de calcul n'est provisionnée** — ni serveur, ni disque, ni IPv4, ni
-base managée : la facturation démarre à la création, et rien de ce que le §13.7 décrit n'est
-utilisable avant le premier déploiement. Le provisionnement se fait donc **quand le déploiement
-l'exige**, pas avant ; le reste du tableau reste un budget, pas une dépense (§18.10).
+Le compte est au nom d'un **particulier** : ajouter 20 % de TVA, non récupérable. **Le TTC est le
+budget de référence.**
 
 **Frais hors abonnement, à prévoir séparément :** compte développeur **Google Play — 25 $ une
 seule fois**, avant la première publication ; compte développeur **Apple — 99 $/an**, en phase 2
 uniquement puisque iOS est repoussé (§3).
-
-**Échelle de montée en charge**, si la mémoire ou le CPU deviennent contraints — c'est un réglage,
-pas un changement d'architecture :
-
-`DEV1-S 2 vCPU/2 Go (6,56 €) → DEV1-M 3 vCPU/4 Go (14,75 €) → DEV1-L 4 vCPU/8 Go (31,27 €)`
-
-Côté base : `DB-DEV-S 11,39 € → DB-DEV-M 27,89 € → DB-DEV-L 55,19 € → DB-PRO2-XXS 80,30 €`
-
-#### Préproduction — sans second serveur ni seconde instance de base
-
-§13.11 exige un environnement de préproduction séparé. Il ne coûte rien de plus :
-
-- **Base :** une **seconde base de données sur la même instance managée**. Une instance PostgreSQL
-  héberge plusieurs bases ; l'isolation logique suffit pour tester des migrations. Coût : 0 €.
-- **Application :** un **second projet `docker compose`** sur le même serveur, avec son propre
-  fichier d'environnement, son propre réseau Docker et un sous-domaine distinct servi par le
-  même `caddy`. Coût : 0 €.
-
-C'est une isolation **logique**, pas physique : une préproduction qui saturerait le serveur
-gênerait la production. Acceptable à cette échelle, où la préproduction ne tourne que le temps
-de valider une migration. **À réexaminer le jour où la production a de vrais joueurs.**
 
 #### Trois pièges d'implémentation propres à cette architecture
 
@@ -1344,17 +1297,17 @@ Chaque report est conditionné à un **événement observable**, jamais à une i
 
 | Composant | Déclencheur d'activation | Coût |
 |---|---|---|
-| **CDN / WAF de bordure** | Le jour où l'application quitte la piste de test interne Google Play pour une **publication publique** | Edge Services Starter 0,99 € + WAF 4,00 € = **+4,99 €/mois** |
-| **Instance hors gamme « Development »** | Même jour. Scaleway positionne explicitement les DEV1 pour « construire, tester et déployer de petites applications » : les garder en production publique serait un contresens assumé sans le dire | DEV1-S → **BASIC2-A2C-4G** : **+10,23 €/mois** |
-| **Redis managé + orchestrateur** | Le jour où une **seconde instance d'API doit tourner sur une seconde machine** | voir le chiffrage détaillé |
+| **CDN / WAF de bordure** | Le jour où l'application quitte la piste de test interne Google Play pour une **publication publique** | Hors budget du MVP, à chiffrer ce jour-là (ADR `backend-05`) |
+| **VM plus grande, puis plusieurs processus d'`api`** | CPU au-dessus de 70 % en pointe, disque rempli à plus de 70 %, ou plus de 40 lots/s en pointe | ADR `backend-05` |
 | **Sentry Team** | Le jour où le quota de 5 000 erreurs/mois du plan Developer est atteint | **+26 $/mois** |
 | **Attestation Play Integrity** — seule une session attestée à la connexion obtient un jeton Mapbox temporaire (§13.10) | Le jour où le **ratio MAU / joueurs actifs réels diverge**, ou celui de la publication publique — le premier des deux. Dépend de Play App Signing (§13.11) | Quota gratuit de 10 000 vérifications/jour, suffisant en attestant à la connexion et non à chaque jeton ; ~1 à 2 jours de développement |
 
 Pendant la bêta fermée (piste interne, ≤ 100 testeurs, application non listée publiquement),
 l'absence de WAF de bordure est couverte par : le rate limiting applicatif déjà exigé en §12.4,
 la validation stricte Pydantic de toutes les entrées, le pare-feu du fournisseur n'ouvrant que
-le port 443, et l'absence de surface web classique (§13.10 — ni CORS ni cookies sur une API
-mobile). **Ce qu'on accepte réellement : l'IP d'origine est visible, donc exposée au DDoS
+le port 443 (§13.10), et une surface web réduite à deux pages servies par `caddy` : la page de
+suppression du compte y appelle l'`api` par deux chemins relayés, de même origine, sans CORS
+(ADR `backend-06`, `backend-10`). **Ce qu'on accepte réellement : l'IP d'origine est visible, donc exposée au DDoS
 volumétrique.** À l'échelle d'une bêta fermée, c'est un risque assumé.
 ### 13.8 Cache et scalabilité horizontale
 
@@ -1365,46 +1318,41 @@ volumétrique.** À l'échelle d'une bêta fermée, c'est un risque assumé.
 **Trois niveaux de cache :**
 
 **1. Cache client (téléphone)** — c'est lui qui fait la fluidité perçue : tuiles Mapbox
-(indispensable, déjà requis pour la navigation hors ligne de §10), état des hexagones du viewport,
+(indispensable, déjà requis pour la navigation hors ligne de §10), état des hexagones de la partie,
 file locale de positions.
 
-**2. Valkey — conteneur dédié, externe aux processus applicatifs.** Retenu **dès le MVP** :
+**2. Pas de cache partagé hors processus au MVP : Valkey reste dehors.** L'`api` tourne en
+processus unique (ADR `backend-01`). Ce qu'un cache partagé aurait porté vit dans sa mémoire ou
+dans PostgreSQL :
 
-| Rôle | Pourquoi c'est nécessaire |
+| Rôle | Où, au MVP |
 |---|---|
-| **Pub/Sub → diffusion SSE** | ⚠️ **Obligatoire dès aujourd'hui, et pas seulement à partir de 2 instances.** Le **worker est un processus distinct de l'api** (§13.0) : il produit la fin de partie, les bilans agrégés du flux (§11.5) et la neutralisation progressive (§4.4), alors que les connexions SSE vivent dans l'`api`. Sans bus partagé, **rien de ce que produit le worker n'atteint les joueurs**. Le cas « 2 instances d'API » n'est qu'une seconde raison, future |
-| Cache partagé | Classement vivant, liste des participants, viewports agrégés, **jeton Mapbox temporaire** (§13.10 — une émission par heure pour toutes les instances) |
-| Compteurs de rate limit | Doivent être **globaux**. Aujourd'hui l'api et le worker partagent déjà le même compteur ; demain les N instances aussi |
-| Verrous distribués | **Préparé, pas encore utile** : avec un seul conteneur worker, aucune tâche ne peut s'exécuter deux fois. Le verrou devient nécessaire au premier worker supplémentaire |
+| **Diffusion SSE** | L'`api` diffuse depuis sa mémoire les captures qu'elle applique. Elle apprend les événements du worker (fin de partie, neutralisation progressive §4.4) par `LISTEN/NOTIFY` de PostgreSQL |
+| **Jeton Mapbox temporaire** (§13.10) | Mémoire de l'`api` : une émission par heure |
+| Compteurs de rate limit | Mémoire de l'`api` : globaux, tant qu'elle reste un processus unique |
+| Verrous | Verrou de ligne de la partie dans PostgreSQL, à chaque écriture de son journal (ADR `backend-03`) |
 
-**Valkey tourne dans un conteneur, pas en service managé.** L'exigence de §13.8 est que le cache
-soit **externe aux processus applicatifs et partagé** — un conteneur distinct la satisfait
-pleinement. L'argument principal du managé, la sauvegarde, ne s'applique pas ici : **aucune des
-quatre données ci-dessus n'est durable.** Si le conteneur redémarre, les clients SSE se
-reconnectent nativement (§13.3), le cache se reconstruit depuis PostgreSQL et les compteurs de
-rate limit repartent à zéro sans conséquence. La perte est indolore **par conception** — c'est
-exactement la condition posée en tête de cette section.
-
-⚠️ Valkey n'est **jamais exposé publiquement** : aucun port publié sur l'hôte, joignable
-uniquement depuis le réseau Docker interne, et **mot de passe obligatoire malgré tout**
-(défense en profondeur — voir §13.10).
+**Aucune de ces données n'est durable.** Si l'`api` redémarre, les clients SSE se reconnectent
+nativement (§13.3), le jeton se réémet et les compteurs de rate limit repartent à zéro sans
+conséquence. La perte est indolore **par conception** — c'est exactement la condition posée en
+tête de cette section. Au-delà d'un processus, l'extension se fait encore sans Valkey : N
+processus, un `NOTIFY` à chaque capture validée, un `LISTEN` par processus (ADR `backend-01`).
 
 **3. Cache mémoire local par processus — uniquement l'immuable ou le périmable sans conséquence :**
 
 | Donnée | Nature |
 |---|---|
 | Paliers de verrou de vol (§4.2) | Immuable |
-| Fréquences de bilan du flux (§11.5) | Immuable |
 | Palette couleurs + motifs (§5.2) | Immuable |
 | Constantes H3 (résolutions courante et parentes) | Immuable |
 | Ressources i18n | Immuable par déploiement |
 | **Clés publiques Google (JWKS)** | **TTL obligatoire** — Google les fait tourner |
-| Seuils de version minimale / recommandée | TTL court, tolère d'être périmé quelques minutes |
+| Seuil de version minimale | TTL court, tolère d'être périmé quelques minutes |
 
-Tout le reste — état de partie, scores, tuiles — passe par Valkey ou PostgreSQL.
+Tout le reste — état de partie, scores, tuiles — passe par PostgreSQL.
 
-**Cache HTTP dès le jour 1 :** en-têtes de cache et ETags sur les réponses de viewport agrégées.
-Gratuit, standard, allège serveur, bande passante **et batterie du joueur**.
+**Pas de cache HTTP au MVP :** ni ETag ni réponse de viewport. La partie part entière en gzip, puis
+en deltas (§7.1).
 ### 13.9 Les six règles qui rendent « ajouter un serveur » indolore
 
 C'est ce qui rend l'infrastructure réellement extensible. **Ces six règles sont de la discipline
@@ -1414,13 +1362,13 @@ transversal le jour où une seconde machine devient nécessaire.
 1. **Aucune affinité de session.** N'importe quelle instance sert n'importe quel joueur. Le jeton
    porte l'identité ; rien en mémoire.
 2. ⚠️ **Les tâches planifiées ne s'exécutent qu'une fois.** *Le piège principal.* Fin de partie,
-   purge à 72 h, neutralisation après départ, bilans du flux : avec 3 instances, elles tourneraient
-   **3 fois** → triples notifications, bilans dupliqués. **Le worker est un conteneur séparé de
+   purge à 72 h, neutralisation après départ : avec 3 instances, elles tourneraient
+   **3 fois**. **Le worker est un conteneur séparé de
    l'api** (§13.0) — c'est ce qui satisfait la règle gratuitement. Les fusionner dans un même
    conteneur casserait cette règle sans qu'aucun test ne le signale.
 3. **Migrations de base séparées du démarrage.** Jouées une fois, jamais au boot.
-   ⚠️ **Précision imposée par le réseau privé :** PostgreSQL n'ayant **aucune IP publique**
-   (§13.7), un runner GitHub ne peut pas l'atteindre. La CI ne *joue* donc pas la migration,
+   ⚠️ **Précision imposée par la base sans port publié :** PostgreSQL n'étant joignable que depuis
+   le réseau Docker interne (§13.0), un runner GitHub ne peut pas l'atteindre. La CI ne *joue* donc pas la migration,
    elle la **déclenche** : connexion SSH au serveur, puis exécution dans un **conteneur éphémère**
    (`docker compose run --rm api <commande de migration>`) **avant** le redémarrage des services.
    La règle est respectée — une seule exécution, hors du cycle de démarrage des conteneurs — et
@@ -1461,31 +1409,34 @@ Aucune étude, aucun schéma, aucun budget aujourd'hui.
 
 | Mesure | Application |
 |---|---|
-| **Un service = un conteneur** | `caddy`, `api`, `worker`, `valkey`. Aucun processus installé sur l'hôte hors Docker |
-| **Un seul port publié** | `caddy` expose 443. `api`, `worker` et `valkey` n'ont **aucun port publié** — réseau Docker interne uniquement |
+| **Un service = un conteneur** | `caddy`, `api`, `worker`, `postgres`, `pg-backup`. Aucun processus installé sur l'hôte hors Docker |
+| **Un seul port publié** | `caddy` expose 443. `api`, `worker`, `postgres` et `pg-backup` n'ont **aucun port publié** — réseau Docker interne uniquement |
 | **Utilisateur non-root** | `USER` non privilégié dans chaque Dockerfile. Jamais de conteneur applicatif en root |
 | **Système de fichiers en lecture seule** | `read_only: true` + `tmpfs` pour les répertoires temporaires, partout où c'est possible |
 | **Aucune capacité superflue** | `cap_drop: ALL`, puis réajout explicite si strictement nécessaire. `no-new-privileges` activé |
 | **Socket Docker jamais monté** | Aucun conteneur n'a accès à `/var/run/docker.sock` — ce serait une évasion triviale vers root sur l'hôte |
 | **Images épinglées par empreinte** | Jamais `:latest`. Images de base minimales, reconstruites par la CI |
 | **Analyse de vulnérabilités** | Scan des images dans la CI, plus Dependabot ou Renovate sur les dépendances (§13.11) |
-| **Valkey authentifié** | Mot de passe obligatoire **même sans port publié** — défense en profondeur : un conteneur compromis ne doit pas donner le cache |
 | **Limites de ressources** | `mem_limit` et `cpus` par conteneur : un emballement n'emporte pas la machine entière |
 | **Redémarrage et sondes** | `restart: unless-stopped` + `healthcheck` sur chaque service |
 
 #### Durcissement de l'hôte
 
 - **SSH par clé uniquement** : mot de passe désactivé, connexion root interdite, `fail2ban` actif.
-- **Pare-feu du fournisseur** : seuls 443 (public) et 22 (restreint aux IP du porteur et de la CI)
-  sont ouverts. Tout le reste est fermé en entrée.
+- **Pare-feu du fournisseur** : seul 443 est ouvert en permanence. La CI ouvre le 22 à l'IP de
+  son runner le temps d'un déploiement, puis le referme (ADR `backend-04`). Tout le reste est fermé
+  en entrée.
 - **`unattended-upgrades`** pour les correctifs de sécurité du système, en automatique.
 - **Aucune donnée applicative sur l'hôte** hors volumes Docker déclarés.
-- **PostgreSQL sur réseau privé**, sans IP publique, chiffrement en transit activé.
+- **PostgreSQL dans un conteneur sans port publié**, joignable du seul réseau Docker interne,
+  chiffrement en transit activé.
 
 #### Secrets
 
 - **Jamais dans le dépôt, jamais dans l'image.** Injectés en variables d'environnement (§13.9,
-  règle 5) depuis un fichier `.env` appartenant à root, en permissions `600`, déposé par la CI.
+  règle 5) depuis le fichier `.env` du serveur, appartenant à root, en permissions `600`. La CI ne
+  le dépose pas : elle ne détient que la clé SSH de déploiement, le jeton Hetzner du projet et
+  l'hôte (ADR `backend-04`).
 - Secrets GitHub Actions pour la chaîne de déploiement. **Rotation documentée.**
 
 #### Les deux risques externes chiffrés
@@ -1502,8 +1453,8 @@ Dispositif retenu :
   et rien d'autre) à l'entrée sur la carte, et le renouvelle avant expiration. La route est
   authentifiée — seule une session valide obtient un jeton — et couverte par le rate limiting par
   compte de §12.4. Un seul jeton
-  temporaire est partagé par tous les clients, mis en cache dans Valkey (§13.8) : une émission
-  par heure, quel que soit le nombre d'instances.
+  temporaire est partagé par tous les clients, gardé dans la mémoire de l'`api` (§13.8) : une
+  émission par heure.
 - **Un seul secret Mapbox, côté serveur** : un jeton secret (`sk.`) aux portées `tokens:write`
   plus **`styles:tiles`, `styles:read`, `fonts:read` et `datasets:read`** — nommées une à une, et
   rien d'autre. Mapbox ne publie aucune liste figée des portées publiques : il les définit par la
@@ -1538,9 +1489,9 @@ Console, hébergeur, registrar, Sentry, Mapbox. Plus : **verrou de transfert du 
 de récupération stockés **hors ligne**. Un compte Play Console compromis = l'app remplacée par un
 malware chez tous les joueurs.
 
-**Matrice de contrôle d'accès — à produire.** Croise *acteur* × *ressource* × *action*. Simple ici,
-puisqu'il n'y a aucun rôle : *anonyme*, *authentifié*, *participant de la partie*, *propriétaire de
-la ressource*. Une page, qui devient la référence de test de chaque endpoint.
+**Contrôle d'accès : un test par route, pas de matrice.** Chaque route a son test « non-participant
+→ 403 », et chaque route `/v1` non anonyme rend 401 sans jeton (ADR `backend-09`, `backend-12`).
+C'est la référence de test de chaque endpoint, sans page à produire.
 
 **Épinglage de certificat : rejeté.** Fort en théorie, mais un renouvellement mal coordonné met
 tous les clients hors service jusqu'à une mise à jour Store. Mauvais rapport risque/bénéfice à
@@ -1553,24 +1504,24 @@ moins de 8 h/semaine.
   ligne. **Validation, gestion d'erreurs, sécurité et accessibilité sont explicitement exclues de
   ses règles de minimalisme.** Mesure indépendante JetBrains : −10,3 % de coût (p=0,004).
   → Aligné avec la doctrine KISS/DRY/YAGNI du projet.
-- **Strix** (agent de pentest autonome, Apache 2.0) — **à lancer sur la préproduction avant la mise
-  en production, jamais avant d'avoir du code**. Coût réel = celui du LLM. À pointer uniquement sur
+- **Strix** (agent de pentest autonome, Apache 2.0) — **hors MVP**, comme la préproduction sur
+  laquelle il devait tourner. S'il revient : coût réel = celui du LLM ; à pointer uniquement sur
   ses propres systèmes, cible isolée, code source fourni pour ne pas gaspiller le budget.
 ### 13.11 Exploitation — points ajoutés
 
 | Sujet | Décision |
 |---|---|
 | **Clé de signature** | **Google Play App Signing dès la 1re publication.** Perdre la clé = ne plus jamais pouvoir mettre à jour l'app |
-| **Sauvegardes de la base** | PITR du service managé + **exercice de restauration documenté**. Une sauvegarde jamais restaurée ne vaut rien |
-| **Sauvegarde du serveur** | Snapshot de la VM. Le serveur est **jetable par construction** : il ne contient que des conteneurs reconstructibles depuis le dépôt. La seule donnée qui compte est dans PostgreSQL |
+| **Sauvegardes de la base** | Restauration à la minute sur 7 jours par WAL-G, vers une Storage Box (ADR `backend-03`), + **exercice de restauration documenté**, joué dans un conteneur neuf avant le premier testeur. Une sauvegarde jamais restaurée ne vaut rien |
+| **Sauvegarde du serveur** | Aucune sauvegarde de la VM (ADR `backend-05`). La VM n'est plus jetable : elle porte la base. Elle se reconstruit par le script d'amorçage, puis la base par WAL-G (ADR `backend-01`, `backend-03`) |
 | **Reconstruction du serveur** | Doit être **scriptée et testée** (script d'amorçage documenté dans le dépôt). Objectif : reconstruire la machine entière depuis zéro en moins d'une heure |
-| **Préproduction** | Second projet `docker compose` sur le même serveur + seconde base sur la même instance managée (§13.7). Coût nul, isolation **logique**. Tester des migrations en production est une question de temps avant l'accident |
-| **Migrations** | Versionnées, réversibles, **déclenchées par la CI mais exécutées sur le serveur** dans un conteneur éphémère, la base n'ayant pas d'IP publique (§13.9, règle 3). **Compatibilité ascendante d'API obligatoire** — les clients mobiles ne se mettent pas à jour instantanément |
+| **Préproduction** | **Aucune au MVP** : deux environnements, le poste et la production (ADR `backend-04`). Une migration se répète d'abord sur la dernière sauvegarde, restaurée par `wal-g backup-fetch` dans un conteneur temporaire de la VM (ADR `backend-03`) |
+| **Migrations** | Versionnées, réversibles, **déclenchées par la CI mais exécutées sur le serveur** dans un conteneur éphémère, la base n'ayant aucun port publié (§13.9, règle 3). **Compatibilité ascendante d'API obligatoire** — les clients mobiles ne se mettent pas à jour instantanément |
 | **Dépendances** | Dependabot ou Renovate, fichiers de verrouillage commités. Une bibliothèque de géolocalisation abandonnée est un risque réel (cf. Tracelet) |
 | **Secrets** | Jamais dans le dépôt. Secrets GitHub Actions, rotation documentée (§13.10) |
 | **Supervision de disponibilité** | **Sentry ne voit que les erreurs applicatives, pas une machine morte.** Le moniteur d'uptime inclus dans le plan Developer doit être branché **dès le premier jour** |
-| **Garde-fous de coût** | Alertes sur Mapbox, hébergement et Sentry. Une facture surprise à 800 € tue le projet |
-| **Test de charge** | Avant toute montée en charge, pour vérifier que l'agrégation par cellules parentes tient |
+| **Garde-fous de coût** | Alertes sur Mapbox et Sentry ; la facture de l'hébergement est bornée par sa capacité (ADR `backend-05`). Une facture surprise à 800 € tue le projet |
+| **Test de charge** | Avant toute montée en charge, pour vérifier que l'envoi de la partie entière, puis en deltas, tient |
 
 **Postes à plafonner par alerte, classés par dégât maximal possible :**
 
@@ -1578,11 +1529,10 @@ moins de 8 h/semaine.
 |---|---|---|---|
 | **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé (seuil 25 000 MAU) + surveillance du ratio MAU/joueurs |
 | **2** | **Sentry** | 5 000 erreurs/mois consommables en heures si une exception boucle | Filtrage entrant + échantillonnage dès le jour 1 |
-| **3** | **Stockage PostgreSQL** | Croît de façon monotone, la facture ne redescend jamais | Les purges de §12.3 (72 h / 12 mois) **sont le garde-fou de coût**, pas seulement une obligation RGPD |
-| 4 | Alerte globale de compte | Filet de dernier recours | Alerte à 50 € puis 100 € HT |
+| **3** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit | La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`) |
 
-> **Ce qui n'a pas besoin d'alerte :** la VM et PostgreSQL managé sont facturés à la **capacité
-> provisionnée**. Leur facture est prévisible au centime et ne peut pas déraper toute seule.
+> **Ce qui n'a pas besoin d'alerte :** la VM, base comprise, est facturée à la **capacité
+> provisionnée**. Sa facture est prévisible au centime et ne peut pas déraper toute seule.
 > Ne mettre des alertes que là où la facture peut surprendre — sinon on s'habitue à les ignorer.
 ### 13.12 Documents juridiques
 
@@ -1629,7 +1579,7 @@ moins de 8 h/semaine.
 
 | Sujet | Décision |
 |---|---|
-| Force update | **Deux niveaux** : version minimale (écran bloquant vers le Store) et version recommandée (bandeau ignorable), pilotés par le serveur |
+| Force update | **Un seul niveau** : version minimale, réponse 426 et écran bloquant vers le Store, pilotée par le serveur. La version recommandée sort du MVP |
 | Code source | GitHub, en **monorepo** (app + backend) |
 | CI/CD | **GitHub Actions** |
 | Versioning | **Versioning sémantique automatique** (commits conventionnels → changelog, tag et release GitHub) |
@@ -1642,19 +1592,19 @@ moins de 8 h/semaine.
 
 ### 14.2 Notifications push
 
-**Limitées à l'essentiel au MVP** : fin de partie imminente, fin de partie et classement.
-Le **flux d'activité (§11) reste strictement in-app**.
+**Aucune notification système au MVP, à condition que le push reste ajoutable** : ni push, ni
+notification locale, hors celle qu'Android impose au service de capture (§9). Le **flux d'activité
+(§11) reste strictement in-app**.
 
-⚠️ Ces trois notifications dépendent de `POST_NOTIFICATIONS` (§9.3, quatrième niveau). Un joueur
-qui a refusé ne reçoit rien : ni fin de partie, ni classement. Le tableau des scores doit donc
-s'ouvrir de lui-même à la réouverture de l'app, sans dépendre d'un tap sur une notification.
+⚠️ Le joueur voit le classement en ouvrant l'app : rien ne le prévient de la fin de partie hors de
+l'app. Le tableau des scores doit donc s'ouvrir de lui-même à la réouverture de l'app.
 
 Justification : une notification « Bob passe en tête » sur une partie d'un mois, multipliée par le
 nombre de bascules, est le chemin le plus court vers la désinstallation. Le flux se consulte,
 il ne se subit pas.
 
-> **Post-MVP identifié :** push de **réengagement** pour inciter à rouvrir l'app.
-> C'est pourquoi les **préférences de notification par catégorie** existent dès le MVP (§12.6) :
+> **Post-MVP identifié :** le push — fin de partie, classement, et **réengagement** pour inciter à
+> rouvrir l'app. Ses **préférences de notification par catégorie** viendront avec lui (§12.6) :
 > sans elles, ajouter le réengagement rendrait impossible de le désactiver sans couper aussi les
 > notifications de fin de partie — motif de désinstallation classique.
 
@@ -1675,11 +1625,11 @@ Le brief impose **le moins de pages possible**.
 **Contenu de la modale Paramètres :**
 
 - Pseudo (lecture seule)
-- Historique des parties terminées → au clic sur une ligne, le détail : qui a participé,
-  points et nombre de tuiles
 - **Permissions** (avec pastille d'alerte si nécessaire) → redirection vers les réglages système
 - Suppression de compte
 - Déconnexion
+
+L'historique des parties terminées sort du MVP ; l'instantané de fin reste écrit (§8.4).
 
 > **Cohérence vérifiée :** un joueur en partie sans permission de localisation est bien redirigé
 > vers le jeu, voit la carte masquée, et **garde l'accès à la modale via l'icône** — il peut donc
@@ -1708,18 +1658,17 @@ Le brief impose **le moins de pages possible**.
 | **Délai MVP** | 6-9 mois à <8 h/semaine. Variante réduite (~3 mois) à proposer |
 | **Tracelet — bus factor de 1** | Mainteneur unique, projet jeune, fiabilité 24 h non vérifiée sur Xiaomi/Samsung. **Parade : interface `LocationProvider`** (§13.2) |
 | **Jeton Mapbox** | **Risque financier n°1.** Palier gratuit 25 000 MAU/mois, puis 4 $/millier ; Mapbox n'offre ni plafond ni restriction mobile. **Parade : aucun jeton dans l'APK** — jeton temporaire d'une heure émis par l'api aux sessions authentifiées, secret serveur à portée minimale, coupure sans release, **alerte de budget dès le 1er dollar** (§13.10) |
-| **Serveur unique = point de défaillance unique** | **Assumé au MVP.** Une panne de la VM rend le service totalement indisponible. Atténuation : serveur jetable et reconstructible par script (§13.11), moniteur d'uptime branché dès le jour 1, snapshot régulier. La donnée, elle, est protégée par le PITR du PostgreSQL managé |
+| **Serveur unique = point de défaillance unique** | **Assumé au MVP.** Une panne de la VM rend le service totalement indisponible. Atténuation : VM reconstructible par script (§13.11), moniteur d'uptime branché dès le jour 1 ; pas de sauvegarde de la VM (ADR `backend-05`). La donnée, elle, est protégée par WAL-G : restauration à la minute sur 7 jours (ADR `backend-03`) |
 | **IP d'origine exposée** (pas de WAF de bordure pendant la bêta) | **Assumé.** Exposition au DDoS volumétrique, acceptable sur une piste de test interne à ≤100 testeurs. Déclencheur de réactivation écrit en §13.7 |
 | **Correctifs OS et Docker à la charge du porteur** | ~15 min/mois avec `unattended-upgrades` et reconstruction d'image par la CI. Contrepartie assumée de l'auto-hébergement |
-| **Marche tarifaire d'hébergement** | ~27 € HT / ~32 € TTC par mois au MVP. Le budget de 150 € HT est franchi vers **200 à 350 joueurs** ; en TTC, vers **100 à 200**. Escalier progressif, pas de falaise (§13.7) |
-| **Tarifs à revérifier avant engagement** | Les tarifs de §13.7 ont été relevés à la source le 10/08/2026, après les hausses Scaleway du 1er juin 2026. **À revérifier avant tout engagement pluriannuel** — les listes de prix tierces sont systématiquement périmées |
+| **Marche tarifaire d'hébergement** | 10,72 € HT, environ 12,9 € TTC par mois au MVP, pour 10 joueurs simultanés au plus. La taille ne monte que sur un signal observé ; environ 25 € TTC vers 500 joueurs, en projection (ADR `backend-05`) |
+| **Tarifs à revérifier avant engagement** | Les tarifs de l'ADR `backend-05` ont été relevés à la source les 4 et 5 décembre 2026, hausses Hetzner de 2026 comprises. **À revérifier avant tout engagement pluriannuel** — les listes de prix tierces sont systématiquement périmées |
 ## 17. Ce qui reste à produire
 
 1. ~~Étude technique comparative~~ — **FAIT** (§13).
-2. ~~Chiffrage des coûts réels et à jour~~ — **FAIT.** Voir le document `04-chiffrage.md` :
-   tarifs relevés à la source le 10 août 2026, scénarios 50 / 500 / 5 000 joueurs, marche
-   tarifaire et postes à plafonner. Résultat retenu et intégré en §13.7 : **25,82 € HT / mois**
-   au MVP.
+2. ~~Chiffrage des coûts réels et à jour~~ — **FAIT.** Le coût d'hébergement est dans l'ADR
+   `backend-05`, aux tarifs relevés à la source les 4 et 5 décembre 2026 : **10,72 € HT / mois**
+   au MVP. `04-chiffrage.md` y renvoie et garde les autres postes et les alertes de budget.
 3. ~~Spécification UX~~ — **FAIT** (12 août 2026). Voir `02-specification-ux.md` : états,
    ergonomie et textes de chaque composant, les 10 points de §15 tranchés, palette joueur validée.
 4. ~~Identité visuelle~~ — **FAIT** (13 août 2026). Questionnaire rempli
@@ -1961,6 +1910,52 @@ Raisonnement et relevés : `documents/archive/decision-hebergeur-et-domaines.md`
 §13.7, le §19, `04-chiffrage.md` §6, le README « Ce qui reste ouvert » et les issues #30, #45
 et #47.
 
+### 18.11 Révision du 7 décembre 2026, après la refonte
+
+La refonte ouverte le 1er décembre 2026 a revu l'hébergement, l'authentification, les règles de
+capture et le périmètre du MVP. Ses décisions techniques sont devenues des ADR, dans
+`documents/adr/` : les § qu'un ADR remplace y renvoient, le reste est amendé en place.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §13.7 : un serveur Scaleway, plus PostgreSQL managé sur réseau privé | **Une VM Hetzner CX23 à Nuremberg**, `docker compose`, base comprise : `caddy` seul exposé, `postgres` sans port publié. Le §13.7 renvoie aux ADR `backend-01` à `backend-06` |
+| §13.7, §13.11, §16 : PITR du service managé, snapshot de la VM, serveur jetable | **WAL-G vers une Storage Box BX11**, restauration à la minute sur 7 jours. Aucune sauvegarde de la VM, qui n'est plus jetable : elle se reconstruit par script, puis la base par WAL-G (ADR `backend-03`, `backend-05`) |
+| §13.0, §13.8, §13.10 : Valkey, bus obligatoire entre `worker` et `api`, authentifié | **Valkey sort.** L'`api`, processus unique, diffuse depuis sa mémoire et apprend les événements du `worker` par `LISTEN/NOTIFY` (ADR `backend-01`) |
+| §13.10 : port 22 restreint aux IP du porteur et de la CI ; `.env` déposé par la CI | **443 seul ouvert** ; la CI ouvre le 22 le temps d'un déploiement et ne détient que trois choses (ADR `backend-04`) |
+| §13.7, §13.11 : préproduction sur la même instance ; §13.10 : Strix sur la préproduction | **Ni préproduction ni Strix au MVP.** Une migration se répète sur la dernière sauvegarde (ADR `backend-03`, `backend-04`) |
+| Chapeau, §13.7, §16 : 27,05 € HT / 32,46 € TTC ; échelle DEV1 et DB-DEV ; déclencheurs Scaleway | **10,72 € HT, environ 12,9 € TTC**, pour 10 joueurs simultanés au plus ; la taille ne monte que sur signal observé (ADR `backend-05`) |
+| §13.11 : alertes sur l'hébergement, alerte globale de compte à 50 puis 100 € HT | **Alertes sur Mapbox et Sentry seulement** : la facture de l'hébergement est bornée par sa capacité (ADR `backend-05`) |
+| §12.1 : rotation du jeton de rafraîchissement et détection de réutilisation | **Pas de rotation au MVP** : 90 jours glissants, révocable, une session par compte (ADR `backend-09`) |
+| §12.1, §12.3 : tables `user` et `user_id` ; Apple ajouté par une ligne de configuration | **`account` et `account_id`** ; Apple passe par une migration d'une ligne qui élargit `CHECK (provider IN ('google'))` (ADR `backend-10`) |
+| §12.2, §12.3 : soft-delete, compte désactivé, purge complète à 30 jours | **Effacement immédiat** du pseudo, du `sub` et des jetons ; captures gardées anonymes, hexagones libérés ; purge à 30 jours des seuls journaux du serveur (ADR `backend-10`) |
+| §12.3, §8.4 : événements de capture et instantanés purgés à 12 mois | **Aucune purge à 12 mois au MVP** : le classement se recalcule depuis le journal |
+| §13.7 : « absence de surface web classique » | **Une page de suppression de compte connectée à Google**, sous `arpendo.fr`, qui appelle l'`api` par deux chemins relayés, sans CORS (ADR `backend-06`, `backend-10`) |
+| §4.2 : verrou de vol par joueur, paliers 1, 2 et 5 min | **Verrou par victime** : 3 min pour une partie de 4 h au plus, 5 min au-delà ; une date par couple voleur-victime |
+| §4.3, §12.5 : plafond de 50 km/h en moyenne sur 3 positions, conduite urbaine possible | **25 km/h mesurés sur 30 s de déplacement net** ; la voiture est exclue, en ville aussi |
+| §9.1 : en arrière-plan, points espacés de 10 à 30 s | **Un point tous les 50 m au plus** |
+| §7.3, §7.4 : caméra à trois états, orientée par la boussole | **Deux états, suivi et libre** ; orientation manuelle à deux doigts, « Recentrer » remet le nord |
+| §7.5 : le flux est poussé, la liste consultée, donc pas de contradiction | **La carte en direct trace un trajet tuile après tuile** : écart accepté par le porteur le 4 décembre 2026 |
+| §7.2 : fond de carte clair dans tous les cas | **La carte suit le mode de l'interface**, sombre compris |
+| §7.2, §10.1, §10.2 : couche de jeu à 60 % d'opacité hors ligne | **Opacité retirée** : la coupure se dit par le bandeau et le header figé |
+| §11.1 : pile de quatre entrées | **Une ligne**, lue comme un seul nœud |
+| §11.2, §11.3, §11.5 : bilans, paliers, changement de tête, vols agrégés, rythme, bande de distance | **Au MVP, le flux se réduit aux événements de structure** ; le reste attend l'étude des entrées du flux |
+| §14.2, §12.6, §4.4, §9.3 : trois notifications push, préférences par catégorie dès le MVP | **Aucune notification système au MVP**, hors celle du service de capture ; le push reste ajoutable |
+| §7.1, §12.4, §13.6, §13.8 : viewport, agrégation par cellules parentes, pagination, ETag | **La partie part entière en gzip, puis en deltas** |
+| §15 : historique des parties dans la modale Paramètres | **Hors MVP** ; l'instantané de fin reste écrit |
+| §14.1 : force update à deux niveaux | **Un seul niveau** : réponse 426, écran bloquant |
+| §3 : architecture i18n complète dès le jour 1 | **Une table de chaînes `fr`**, aucune chaîne en dur |
+| §13.10 : matrice de contrôle d'accès à produire | **Un test par route** : « non-participant → 403 », 401 sans jeton (ADR `backend-09`, `backend-12`) |
+| §13.1 : modèle en `KHR_materials_unlit`, contour par *backface hull* à +3 % | **Ombré en deux tons peints dans sa texture**, coque inversée intégrée, liseré unique |
+| §19 : vérifier le verrou et la 2FA du registrar, puis le raccordement de la base au Private Network | **Retirées** : la première est faite (verrou laissé actif), la seconde est sans objet |
+| §11.1 : « ce que §7.4 écarte » ; §5.1 : « l'instantané figé à la clôture (§8.3) » | **Renvois faux, corrigés** : §7.5 et §8.4 |
+| §7.2 : « le contraste des couleurs joueur n'a plus à être validé contre le fond de carte » | **Faux, corrigé** : il ne se valide plus contre les routes, mais reste à valider contre le fond (contrainte ΔE 15 du même §) |
+
+Inventaire des contradictions, raisonnement et sources :
+`documents/refonte/09-inventaire-des-contradictions.md`, étape 1. Répercuté dans le chapeau, les §2,
+§3, §4.2, §4.3, §4.4, §5.1, §7.1 à §7.5, §8.4, §9.1, §9.3, §10.1, §10.2, §11.1 à §11.3, §11.5, §12.1
+à §12.6, §13.0 à §13.2, §13.6 à §13.11, §14.1, §14.2, §15 à §17 et §19, dans `04-chiffrage.md` et
+dans `UBIQUITOUS_LANGUAGE.md`.
+
 ---
 
 ## 19. Instruction pour la reprise en session
@@ -1981,18 +1976,18 @@ et #47.
 5. **Une maquette de référence existe** : `documents/maquettes/claude-design-v2/ecran-jeu.html`,
    huit planches. **Inspiration, pas norme** — en cas de divergence, la spécification l'emporte.
 6. **Reprendre ensuite au §17 — la rédaction du PDF de spécification complète.**
-7. Le chiffrage détaillé, ses sources et ses réserves vivent dans `04-chiffrage.md`.
-   Les tarifs y sont datés du 10 août 2026 et relevés à la source.
+7. Le coût mensuel, ses sources et ses réserves vivent dans l'ADR `backend-05`, aux tarifs relevés
+   à la source les 4 et 5 décembre 2026 ; `04-chiffrage.md` y renvoie et garde les coûts hors
+   hébergement.
 8. **Le §20 est le registre des sujets reportés après le MVP.** Y regarder avant d'ouvrir une
    issue sur un manque apparent : ce qui y figure est un report **décidé**, pas un oubli, et sa
    ligne dit ce qu'il faudra rouvrir. Un report qui n'y est pas inscrit finira par ne dépendre
    que d'une issue ouverte, et se perdra avec elle.
+9. **Les décisions techniques revues par la refonte vivent dans `documents/adr/`** (§18.11) : un §
+   qui renvoie à un ADR se lit dans l'ADR.
 
 **Vérifications manuelles restant à la charge du porteur :**
 
-- **Verrou de transfert et 2FA sur le compte registrar** (§13.10), maintenant que les deux domaines
-  sont réservés
-- Raccordement de l'instance PostgreSQL managée au Private Network, à valider à la création
 - Revérification des tarifs avant tout engagement pluriannuel
 
 ## 20. Post-MVP — décidé, repoussé, à reprendre
