@@ -26,8 +26,8 @@ maison passe par la recherche ci-dessus **avant** d'être proposé.
 
 Il n'y a contradiction que si l'on peut produire les deux :
 
-- **Citation source** — la ligne exacte du document ou du corps d'issue, avec son **§** (jamais un
-  numéro de ligne).
+- **Citation source** — la ligne exacte du document ou du corps d'issue, avec son **§** — pour un
+  ADR, le titre de sa section — (jamais un numéro de ligne).
 - **Citation décision** — ce qui vient d'être décidé, et qui la rend fausse.
 
 Un document **muet** sur le point n'est pas contredit : c'est un vide, on le comble sans rien
@@ -58,8 +58,9 @@ Es-tu sûr du changement ?
    parce qu'on raisonne sur la décision, pas sur sa portée. Quand une seule des deux sorties (le
    document gagne, la décision gagne) est présentable, c'est le signe que la branche adverse a été
    résumée, pas explorée.
-2. **La décision gagne** — le document est **amendé maintenant**, par la session de dialogue qui a
-   décidé (session PR ; `triage`, `interroge-moi` ou `vers-issues` hors cycle ; lead d'une vague,
+2. **La décision gagne** — le document est **amendé maintenant**, à l'endroit que fixe la colonne
+   « Où s'inscrit un amendement » de la table — pour un ADR, un nouvel ADR qui le remplace —, par
+   la session de dialogue qui a décidé (session PR ; `triage`, `interroge-moi` ou `vers-issues` hors cycle ; lead d'une vague,
    coordinatrice d'une issue en lots coordonnés — `CLAUDE.md`, « Orchestration »), seule à lancer
    `/contradiction` (qui propage aux rangs inférieurs et aux issues) ; les sous-agents remontent
    les deux citations.

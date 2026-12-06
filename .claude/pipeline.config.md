@@ -13,12 +13,14 @@ Ordre de normativité : **en cas de contradiction, le rang le plus haut l'emport
 | 1 | `documents/reference/01-cadrage.md` | produit, règles du jeu, étude technique, exploitation — **toutes sections closes** | le § concerné, **plus** une ligne dans le journal des changements (§18) — le §18 consigne les décisions **remplacées** : un § *ajouté* s'en passe, il est visible par lui-même |
 | 2 | `documents/reference/02-specification-ux.md` | l'interface des décisions du cadrage ; n'en rouvre aucune | le § concerné seul — le document **ne porte que l'état courant**, jamais d'historique |
 | 3 | `documents/reference/03-identite-visuelle.md` | direction « Relevé », close. Ses valeurs sont **intégrées** dans la spec UX §1.2, §1.5, §1.6, §3.4.1, §4 | le § concerné **et** son § miroir dans la spec UX — sinon les deux divergent |
-| 4 | `documents/reference/04-chiffrage.md` | coûts d'hébergement et scénarios de montée en charge | le § concerné |
-| 5 | issues GitHub ouvertes | découpage et planification, **dérivés** des rangs 1 à 4 | le corps de l'issue, jamais un commentaire — voir `repercussions` |
+| 4 | `documents/adr/` — les ADR aux statuts « Accepté » et « Accepté sous réserve du contrat Mapbox » (`documents/adr/LISEZMOI.md`) | décisions techniques : hébergement, base, backend, authentification, client, CI, livraison. Les § du cadrage qu'un ADR remplace y **renvoient** ; un ADR met en œuvre les rangs 1 à 3 et n'en rouvre aucune règle | un **nouvel ADR** qui remplace l'ancien, passé à « Remplacé par … », et le renvoi du cadrage suit — un ADR accepté ne se réécrit pas. Un ADR se cite par le titre de sa section |
+| 5 | `documents/reference/04-chiffrage.md` | coûts d'hébergement et scénarios de montée en charge ; le coût mensuel renvoie à l'ADR `backend-05` | le § concerné |
+| 6 | issues GitHub ouvertes | découpage et planification, **dérivés** des rangs 1 à 5 | le corps de l'issue, jamais un commentaire — voir `repercussions` |
 
 **Non normatif :** `documents/archive/` conserve le raisonnement et les options écartées. Rien ne
-s'y décide ; on y **archive** le pourquoi d'un amendement. `documents/setup/` et
-`documents/maquettes/` sont des supports, pas des sources.
+s'y décide ; on y **archive** le pourquoi d'un amendement. `documents/refonte/` garde la genèse
+de la refonte de décembre 2026 (études, synthèses d'ADR, inventaire des contradictions).
+`documents/setup/` et `documents/maquettes/` sont des supports, pas des sources.
 
 Toute référence croisée cite un **§ ou un titre de section**, jamais un numéro de ligne : une
 position périme à la première édition du document.
@@ -82,14 +84,13 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   `docker compose config` du compose de production avec `.env.example`, `caddy validate` du
   Caddyfile par l'image épinglée)
 - services requis en CI : `postgres:17`, `valkey:8`
-  - **PostgreSQL 17** — disponible chez tous les hébergeurs managés UE (la 18 ne l'est pas
-    partout), supporté jusqu'en novembre 2029, et aucune fonctionnalité postérieure n'est
-    utilisée : H3 en BIGINT sans extension (cadrage §13.6). **Commander le service managé en 17.**
-  - **Valkey 8** — ligne stable, compatible protocole Redis 7 ; usages du projet (pub/sub, cache,
-    compteurs, verrous — cadrage §13.0) n'ont besoin de rien de plus récent. **Authentifié en
-    CI comme ailleurs** (`VALKEY_EXTRA_FLAGS: --requirepass …`) : le §13.10 exige le mot de passe
-    dans tous les environnements, et une CI qui tournerait sans lui validerait une configuration
-    que personne ne déploie.
+  - **PostgreSQL 17** — fixé par l'ADR `backend-03` (conteneur sur la VM, compose, CI), supporté
+    jusqu'en novembre 2029, et aucune fonctionnalité postérieure n'est utilisée : H3 en BIGINT
+    sans extension (cadrage §13.6).
+  - **Valkey 8** — tant que le code l'emploie : il sort au premier lot du backend (ADR
+    `backend-07`). D'ici là, **authentifié en CI comme ailleurs**
+    (`VALKEY_EXTRA_FLAGS: --requirepass …`) : une CI qui tournerait sans mot de passe validerait
+    une configuration que personne ne déploie.
 
 ## Périmètre
 - domaines (nom métier → chemin) — servent aussi de thèmes/milestones à `triage` :
