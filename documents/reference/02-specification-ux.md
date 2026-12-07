@@ -560,7 +560,7 @@ traiter qu'un problème à la fois — celui d'en haut est toujours la cause des
 | 1 | Localisation de base refusée | bloquant | « Sans ta position, Arpendo ne sait pas où tu marches. » | « Réglages » |
 | 2 | Localisation de base refusée, **après 2 refus** | bloquant | « Android ne redemandera plus. Ouvre les réglages pour autoriser la localisation. » | « Réglages » |
 | 3 | Permission retirée **en cours de partie** | bloquant | « Tu es toujours dans la partie. Autorise la localisation pour reprendre la capture. » | « Réglages » |
-| 4 | Session perdue **en cours de partie** — remplacée, supprimée ou expirée | bloquant | « Capture interrompue : reconnecte-toi. » — si la session a été remplacée : « Ton compte est connecté sur un autre téléphone. » | « Se connecter » |
+| 4 | Session perdue **en cours de partie**, localisation accordée | avertissement | « Capture interrompue : reconnecte-toi. » — si la session a été remplacée : « Ton compte est connecté sur un autre téléphone. » | « Se connecter » |
 | 5 | Serveur injoignable, réseau présent, **coupure < 5 min** | avertissement | « Le serveur ne répond pas. Garde l'application ouverte, la reprise est automatique. » | — |
 | 6 | Réseau absent, **coupure < 5 min** | avertissement | « Pas de réseau. La reprise est automatique. » | — |
 | 7 | Coupure **≥ 5 min**, quelle qu'en soit la cause | avertissement | « Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. » | « Réessayer » *(après ~30 s de plus)* |
@@ -584,9 +584,11 @@ Notes de comportement :
   rien faire (§9.3). C'est le seul couple d'entrées qui partage une condition logique, et
   l'exception est délibérée.
 - **Priorité 4** : la session est morte hors de l'action du joueur — connexion sur un autre
-  téléphone, compte supprimé depuis le web, 90 jours sans rafraîchissement. La capture est
-  arrêtée ; « Se connecter » mène à l'écran Connexion (§4). Un compte banni ne passe pas par ce
-  bandeau : il reçoit la modale du §4. Le même état vit dans la notification (§10.2).
+  téléphone, compte supprimé depuis le web, 90 jours sans rafraîchissement, base restaurée avant
+  la session, fichier ou clé de session perdus (ADR backend-11). La capture est arrêtée ; la carte
+  reste affichée, figée comme hors ligne, et « Se connecter » mène à l'écran Connexion (§4). Un
+  compte banni ne passe pas par ce bandeau : il reçoit la modale du §4. Le même état vit dans la
+  notification (§10.2).
 - **Priorités 8 et 9** : voir §7.3, elles sont transitoires et pilotées par l'événement.
 - **Priorité 11 et 12** : « Masquer pour cette partie » est **par partie, jamais définitif**
   (§9.3). À la partie suivante, l'avertissement revient une fois.
@@ -846,7 +848,7 @@ permet de suivre les coordonnées GPS sans jamais avoir à poser un pied.
 |---|---|
 | Triangles | **320 à 400**, une seule mesh fermée |
 | Ombrage | **deux tons peints dans sa texture** — sans ombrage, un objet en volume se lit comme un autocollant ; aucun spéculaire, aucune normal map |
-| Contour | *backface hull* : copie de la mesh à **+3 % d'échelle**, normales inversées, `#1A1D18` — **un liseré unique**, le même dans les deux modes |
+| Contour | **coque inversée intégrée** — *backface hull* : copie de la mesh à **+3 % d'échelle**, normales inversées, `#1A1D18`. **Un liseré unique**, le même dans les deux modes : sur sol sombre, c'est la coque crème qui détache le marqueur (16,5:1) |
 | Ombre portée | **aucune** |
 | Disque de contact | ellipse aplatie `#1A1D18` à **18 %**, **sans flou**, ⌀ 20 px à l'écran |
 
@@ -1436,13 +1438,13 @@ jamais gris, il n'y a rien de faux dedans, juste du périmé. Vide, désactivé 
 
 | Aspect | Décision |
 |---|---|
-| Rôle | Repasser en caméra verrouillée **et remettre le nord en haut**. **Sert aussi d'indicateur d'état** : visible = caméra libre **ou carte tournée**. Un élément, deux fonctions |
+| Rôle | Repasser en suivi **et remettre le nord en haut**. **Sert aussi d'indicateur d'état** : visible = caméra libre **ou carte tournée**. Un élément, deux fonctions |
 | Position | **Bas droite**, 16 dp du bord droit, **au-dessus du bouton d'action « Partie »** (32 + 56 + 8 = 96 dp du bas) |
 | Pourquoi là | Zone du pouce, côté dominant de la majorité, et il ne recouvre pas le marqueur du joueur qui est au centre |
 | Taille | 56 dp, `elev-3`, **plus contour 1 dp** (§1.3) |
 | Apparition | Fondu + translation de 8 dp, `motion-base`. **Jamais un surgissement** : il apparaît pendant que le doigt est sur la carte |
 
-**États.** Normal : visible en caméra libre ou carte tournée. Vide/masqué : caméra verrouillée,
+**États.** Normal : visible en caméra libre ou carte tournée. Vide/masqué : caméra en suivi,
 nord en haut. Chargement : sans
 objet. Erreur : sans objet. Désactivé : sans objet — s'il n'est pas actionnable, il n'est pas là.
 Hors ligne : **inchangé et pleinement fonctionnel** ; le GPS est indépendant du réseau (§7.3).
@@ -1458,8 +1460,8 @@ double-tap de zoom de Mapbox — trois décisions pour une fonction dont le §2 
 n'est pas nécessaire pour jouer. **Aucun geste de tap n'est donc réservé sur la couche hexagones**,
 et le jour venu il n'y aura rien à défaire.
 
-**Bascule de mode caméra — précision d'implémentation.** Le cadrage impose que le zoom ne casse
-jamais le verrouillage, et que seul un déplacement latéral fasse basculer en mode libre. Sur un
+**Bascule de mode caméra — précision d'implémentation.** Le cadrage impose que ni le zoom ni la
+rotation ne cassent jamais le suivi, et que seul un déplacement latéral fasse basculer en mode libre. Sur un
 écran tactile, un pincement de zoom produit presque toujours une composante de déplacement
 parasite. La règle appliquée est donc : **bascule en mode libre uniquement sur un glissement à un
 seul doigt d'au moins 24 dp.** Tout geste à deux doigts (zoom, rotation) est ignoré pour la
@@ -2196,7 +2198,7 @@ Deux raisons de ne pas instancier la carte plutôt que de la masquer derrière u
    widget resté en vie derrière un voile pendant des heures.
 
 **Transition de retour.** À la réévaluation qui détecte l'autorisation, la carte est instanciée et
-apparaît en fondu (`motion-base`), la caméra déjà verrouillée sur la position. Aucun message de
+apparaît en fondu (`motion-base`), la caméra déjà en suivi sur la position. Aucun message de
 succès : le retour de la carte **est** le message.
 
 ### 12.3 Séquence de demande
