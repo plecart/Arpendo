@@ -338,10 +338,13 @@ cycle de 2,4 s. Le flottement remplace la marche ; c'est ce qui permet de suivre
 poser un pied.
 
 **Niveau de détail.** 320 à 400 triangles. Une seule mesh fermée, un seul matériau, sans normal map.
-Ombrage `KHR_materials_unlit` — un aplat pur — plus un liseré sombre obtenu par la technique du
+Ombré en **deux tons peints dans sa texture** : sans ombrage, un objet en volume se lit comme un
+autocollant. Plus un liseré sombre obtenu par une **coque inversée intégrée** — la technique du
 *backface hull* : une copie de la mesh agrandie de 3 %, normales inversées, matériau `#1A1D18`.
 C'est un contour propre, indépendant de l'éclairage de la scène, et c'est ce qui donne le trait
-dessiné de la direction. Aucune ombre portée, aucun spéculaire : ta réponse 2.2 les exclut.
+dessiné de la direction. **Un liseré unique**, le même dans les deux modes : sur sol sombre, c'est
+la coque crème qui détache le marqueur (16,5:1). Aucune ombre portée, aucun spéculaire : ta
+réponse 2.2 les exclut.
 
 **Comment il porte la couleur du joueur — et pourquoi pas autrement.**
 Tu m'as laissé proposer (6.4). Il y a un piège que la question ne dit pas : **le joueur se tient
@@ -353,7 +356,7 @@ La répartition retenue :
 | Zone | Traitement | Part |
 |---|---|---|
 | Coque haute | `surface` — crème `#FDFBF6` | ~55 % |
-| **Bandeau bas** | **couleur du joueur, aplat pur** | ~45 % |
+| **Bandeau bas** | **couleur du joueur** | ~45 % |
 | Liseré | `#1A1D18`, 3 % d'échelle | contour continu |
 | Disque de contact au sol | `#1A1D18` à 18 %, ellipse aplatie, **sans flou** | 20 px |
 
@@ -411,7 +414,7 @@ d'excuse.
 
 **Trois textes de la spécification, avant et après la passe de ton du 28 août 2026 (#29) :**
 
-| § | Avant | En vigueur |
+| § | Avant | Après la passe |
 |---|---|---|
 | §2.4, priorité 6 | « Capture en pause — tes déplacements ne comptent plus » | **« Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. »** — sans nommer de cause : le bandeau vaut pour le réseau absent comme pour le serveur en panne, que le cadrage §10.3 impose de distinguer |
 | §7.4, modale de départ | « Tu perds tes 1 247 hexagones et tes 124 700 points. Cette action est irréversible. » | **« Tu laisses 1 247 hexagones derrière toi. Ils redeviennent libres, et tu ne les récupéreras pas. »** |
@@ -580,6 +583,19 @@ comme trace de ce qui a bougé et où.
   dépendra de la direction retenue.
 - **Les accessoires du marqueur MVP 2.** Seul le nœud d'ancrage est spécifié.
 - **La fiche Play Store** : captures, bannière, texte de description.
+
+### 4.4 Refonte — appliquée le 8 décembre 2026
+
+Décisions de l'étude `documents/refonte/etudes/03-da-ux.md` (4 décembre 2026), portées dans ce
+document et dans `02-specification-ux.md`. Raisonnement : `documents/archive/journal-decisions-ux.md`,
+§18.13.
+
+| § | Modification |
+|---|---|
+| **§1.6** (miroir : spec §3.4.1) | L'ombrage `KHR_materials_unlit` — un aplat pur — devient **deux tons peints dans la texture**. Le contour est une **coque inversée intégrée**, avec un **liseré unique** pour les deux modes. Le bandeau bas n'est plus un aplat pur |
+| **§1.7** | La colonne « En vigueur » devient « Après la passe » : le texte du flux vide a changé depuis, et la priorité 6 du bandeau est devenue la 7 |
+| Spec **§3.3** | Le remplissage radial du §4.1 est retiré : la tuile se colore **en entier** dès que le joueur y entre |
+| Spec **§7.4** | La transition d'élément partagé (`Hero`) du §4.1 devient un **fondu** du repère ; la cascade de 30 ms est retirée, avec le jeton `motion-stagger` (§1.6 de la spec) |
 
 ---
 

@@ -840,3 +840,48 @@ rapport), `03-identite-visuelle.md`, `04-chiffrage.md` — aucune occurrence. Ho
 `app/README.md` (le piège `pumpAndSettle` perd son objet), `EcranAttente` et ses tests (minuteur
 et état d'indicateur devenus morts) ; `.claude/pipeline.config.md` et `CLAUDE.md` muets.
 Rang 5 : #46, description et critère d'acceptation, plus le brief d'agent.
+
+## 18.13 Refonte du 8 décembre 2026 — la spec et l'identité suivent les décisions de la refonte
+
+**Le constat.** La refonte ouverte le 1er décembre 2026 a statué, du 4 au 5 décembre, des
+décisions que la spec et l'identité contredisaient : l'étude `documents/refonte/etudes/03-da-ux.md`
+(M21 à M24), les décisions de jeu M14, M15 et M17, le périmètre du MVP de l'étude 04 (M31, M33,
+M34) et l'ADR backend-11. L'inventaire du chantier 9b
+(`documents/refonte/09-inventaire-des-contradictions.md`) en a relevé 26 lignes dans ces deux
+documents, hors moteur et hors SDK de carte ; c'est son étape 2. Les lignes liées à Unity ou au SDK
+Mapbox (`LocationPuck3D`, glTF, `lightPreset`, style Standard, Flutter) restent à l'étape 3.
+
+**Ce qui a été retenu, et pourquoi** — l'état courant est dans les §§ ; ici, le motif.
+
+| Décision | Motif |
+|---|---|
+| Couche hexagones toujours opaque (§3.3, §7.5) | L'opacité de 60 % hors ligne rapprochait l'ocre et l'émeraude à ΔE 6,1 sur sol clair (étude 03 §2). Le bandeau et le header figé disent déjà la coupure |
+| Tuile colorée en entier, sans remplissage radial (§3.3) | Décision du mainteneur, 4 décembre. La durée `motion-map` n'a pas été revue (inventaire 1.4-11) : elle reste |
+| Ni `Hero` ni cascade (§1.6, §7.4) | Simplifications de l'étude 03 §3. Le repère de la tuile de destination apparaît en fondu `motion-fast`, le jeton d'apparition d'une pastille |
+| Pile d'activité réduite à une ligne, un seul nœud d'accessibilité (§7.2.1) | Étude 03 §3. Dégradé, seuils de `textScaler` et `IgnorePointer` n'ont plus d'objet ; l'emprise passe de ≈ 240 × 120 à ≈ 240 × 30 dp |
+| Un seul cran de feuille, à 55 %, **pour toutes les feuilles** (§2.5) | Réponse 1.8-3 du mainteneur (7 décembre), puis, le même jour, l'avertissement de sécurité, la modale Activité et Paramètres à 55 % aussi, contenu défilant. Écarté : une hauteur fixe par feuille, Partie à 55 % et les autres à 92 % |
+| Pas de podium, un indicateur unique au lieu des squelettes (§9, §13.2) | Étude 03 §3 |
+| Tuiles avant points au tableau des scores (§9) | Réponse 1.8-2 : « tuiles avant points, partout ». Le §9 s'aligne sur la règle du §7.1 |
+| « Recentrer » remet la position **et le nord**, et apparaît aussi quand la carte est tournée (§7.0, §7.2) | Réponse 1.8-7 ; puis le mainteneur, le 7 décembre : sans cela, une carte tournée en suivi ne retrouve le nord qu'à la main, puisque la rotation à deux doigts garde le suivi (étude 02 §2) |
+| Session perdue : bandeau en priorité 4, bloquant (§2.4) ; état de notification détachée (§10.2) ; la déconnexion reste retirée en partie (§8) | ADR backend-11 et inventaire 1.4-26. Placée après les trois lignes de localisation et avant le réseau : un 401 suppose un serveur joignable, elle ne coexiste donc pas avec une coupure. Bloquante par analogie avec la ligne 3 : la capture est arrêtée. Textes de l'ADR retenus par le mainteneur le 7 décembre |
+| Corps de la modale de suppression : « Ton compte est effacé immédiatement. » (§8.3) | M33 et ADR backend-10. Texte retenu par le mainteneur le 7 décembre |
+| Aucune notification de partie au MVP (§9, §10, §11.1, §12.1) | M31 : le push doit rester ajoutable, il n'est pas livré |
+| Partie chargée entière, sans agrégation ni pagination (§3.3, §13.2, §13.4, §14 déc. 7) | M34. Le §13.4 et la décision 7 du §14 restent numérotés, réduits à une ligne |
+| Historique des parties hors MVP (§8, §8.2) | M34. Le §8.2 garde son numéro, réduit à une ligne |
+| Version recommandée retirée (§2.4, §11.2) | M34. La « troisième forme » du bandeau — le message tapable — n'avait pas d'autre emploi : elle sort avec la ligne 12 |
+| Flux réduit aux quatre événements de structure, sans bande de distance (§7.2.1, §7.4, §13.1) | M34. L'inventaire n'en portait aucune ligne pour la spec ; le mainteneur l'a fait entrer dans cette étape le 7 décembre |
+| Verrou de vol par couple voleur-victime, plafond de vitesse à 25 km/h sur 30 s (§7.3, §14 déc. 11) | M14, M15 |
+| Marqueur ombré en deux tons, coque inversée intégrée, liseré unique (identité §1.6, spec §3.4.1) ; il ne suit plus le cap (§3.4) | Étude 03 §1, M17, M23 |
+
+**L'audit préalable.** `/audit-spec-ui` a relevé 82 constats sur les sections touchées : 12 tombent
+avec les lignes de l'étape, 11 sont corrigés au passage dans des phrases déjà réécrites (renvois
+§13 → §12.2, §14 → §13.2, §10 et §8.2 → cadrage §12.1 et §12.2, §13 → §12 ; ordre du §10.2 ;
+seconde condition de la ligne « Vitesse » ; « trois panneaux » ; mentions d'historique), 59 sont
+renvoyés hors de cette étape.
+
+**§§ répercutés :** `02-specification-ux.md` §1.6, §1.8, §2.1, §2.2, §2.4, §2.5, §3.2 (renvoi de
+priorité), §3.3, §3.4, §3.4.1, §4 (renvois de priorité), §5.2, §5.3, §6, §7.0, §7.2, §7.2.1,
+§7.2.2, §7.3, §7.4, §7.5, §8, §8.2, §8.3, §9, §10.1, §10.2, §10.3, §11, §11.1, §11.2, §12.1,
+§13.1, §13.2, §13.4, §14, §15.2 ; `03-identite-visuelle.md` §1.6, §1.7, §4.4 (entrée datée). La
+cascade vers le cadrage, le chiffrage et le glossaire est l'étape 1 de l'inventaire ; vers le PRD
+et les issues, ses étapes 4 et 5.
