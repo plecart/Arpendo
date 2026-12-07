@@ -283,7 +283,6 @@ persistante en aura besoin, c'est cette règle qui s'applique, pas une nouvelle 
 | `motion-base` | **240 ms entrée / 180 ms sortie** | Ouverture/fermeture de feuille, bandeau |
 | `motion-map` | 300 ms | Transition de couleur d'un hexagone capturé |
 | `motion-camera` | 600 ms | Recentrage, glissement vers la tuile d'un joueur |
-| `motion-stagger` | **30 ms par ligne, 8 lignes maximum** | Arrivée d'une liste (§7.4) |
 
 **Deux courbes, pas une.** `Curves.easeOutCubic` à **l'entrée**, `Curves.easeInCubic` à la
 **sortie**, et **la sortie dure 75 % de l'entrée**. C'est ce qui fait qu'une interface paraît vive :
@@ -303,7 +302,7 @@ ci-dessous a un état final lisible à l'arrêt.
 
 **Aucune exception, hormis celle nommée ci-dessous.** Le réglage désactive les animations, il
 les désactive toutes — y compris le
-vol de caméra du §7.4, qui devient un saut instantané, et la transition d'élément partagé qui
+vol de caméra du §7.4, qui devient un saut instantané, et le fondu du repère qui
 l'accompagne. Un joueur qui a demandé zéro mouvement obtient zéro mouvement ; lui en concéder
 « juste un peu » quelque part, c'est ne pas respecter le réglage tout en compliquant le code.
 
@@ -383,7 +382,6 @@ l'accompagne, ou elle est seule là où la convention Android l'autorise (Param�
 | Copier le code | `Copy` | 7.4 |
 | Partager | `ShareNetwork` | 7.4 |
 | Ligne « Permissions » | `ShieldCheck` | 8.1 |
-| Ligne « Historique des parties » | `ClockCounterClockwise` | 8.2 |
 | « Se déconnecter de Google » | `SignOut` | 8 |
 | Notification permanente (statut Android) | **silhouette d'hexagone monochrome**, ressource propre — `documents/assets/signe-arpendo.svg` | 10.1 |
 
@@ -438,7 +436,7 @@ quand une action paraît ou disparaît, et ce qui s'écrit sous lui ne peut pas 
 bouton. Sans cette réservation, le recouvrement est mesuré à **31 dp** sur l'écran de référence.
 
 Serveur injoignable à l'étape 3 : « Le serveur ne répond pas. » + bouton « Réessayer » (réseau absent :
-bandeau priorité 5).
+bandeau priorité 6).
 Ne jamais router vers le Menu par défaut : un joueur dont la partie est en cours verrait
 « Créer une partie » et croirait sa partie perdue.
 
@@ -474,7 +472,7 @@ pourcentage ci-dessus ne les déduit pas, exactement comme au §7.2.1 :
 | Surface | Occultation |
 |---|---|
 | Puces de header (§7.1) | ≈ **300 × 40 = 12 000 dp²**, en haut |
-| Pile d'activité (§7.2.1) | ≈ **240 × 120 = 28 800 dp²**, en bas à gauche |
+| Pile d'activité (§7.2.1) | ≈ **240 × 30 = 7 200 dp²**, en bas à gauche |
 
 C'est ce budget qui impose la règle du §2.4 : **empiler trois bandeaux ramènerait la carte sous
 60 % de l'écran**, et la carte est le jeu.
@@ -492,8 +490,8 @@ C'est ce budget qui impose la règle du §2.4 : **empiler trois bandeaux ramène
 
 ### 2.4 Le composant Bandeau — unique, paramétré
 
-**Rôle.** Porter tout message d'état persistant : permissions (§9.3), réseau (§10), explication
-d'action sans effet (§4.2 et §4.3), mise à jour recommandée (§14.1). Le cadrage impose
+**Rôle.** Porter tout message d'état persistant : permissions (§9.3), session perdue (§12.1),
+réseau (§10), explication d'action sans effet (§4.2 et §4.3). Le cadrage impose
 explicitement **un seul composant** (§9.3, dernière puce) ; ce document l'étend aux trois autres
 familles, parce qu'elles ont la même anatomie et le même emplacement.
 
@@ -505,14 +503,6 @@ sont deux éléments distincts —, puis le texte `type-body`. Les actions sont 
 place** : une action **seule** partage la rangée du message, à sa droite, séparée de lui par
 `space-2` ; **deux** actions descendent sur une **seconde rangée**, alignées à droite et séparées
 du message par `space-2`.
-
-**Troisième forme : le message porte le geste.** Quand une entrée n'offre qu'une action et que
-cette action **est** ce que le message annonce, le bouton la répéterait — « Une nouvelle version
-est disponible. » suivi de « Mettre à jour » dit deux fois la même chose. Le message devient alors
-le lien : **graisse 500, sans changer de couleur**, la couleur seule ne portant jamais une
-information (§1.5). La cible tactile est alors le **bandeau entier**, pas la ligne de texte : 56 dp
-de haut sur toute la largeur, ce qui satisfait le §1.4 sans ajouter de hauteur. Un message tapable
-et des boutons **ne coexistent pas**.
 
 **La hauteur est un résultat, jamais une consigne** (§0 : les conteneurs grandissent, ils ne
 tronquent pas). Elle vaut `space-4` × 2 plus la hauteur du contenu, où une ligne de `type-body`
@@ -537,7 +527,7 @@ dérivent d'ici, ils ne se recalculent pas.
 
 **Pourquoi deux actions ne partagent pas la rangée du message.** Il reste 260 dp une fois retirés
 les marges, le rembourrage, l'icône et son écart. Les
-deux actions des priorités 10 et 11 — « Réglages » et « Masquer pour cette partie » — les
+deux actions des priorités 11 et 12 — « Réglages » et « Masquer pour cette partie » — les
 consomment à elles seules. Elles descendent donc, et le message garde toute la largeur, ce qui le
 rend insensible à la longueur des libellés comme à la tolérance de +30 % du §0.
 
@@ -545,9 +535,8 @@ rend insensible à la longueur des libellés comme à la tolérance de +30 % du 
 la reléguer sous le message coûterait 32 dp de hauteur pour une rangée presque vide.
 
 **Ce qui se passe quand elle n'y tient pas.** Elle y tient rarement en entier : à 360 dp, le
-message de la ligne 12 et son libellé demandent ensemble plus que les 252 dp restants, et la
-locale allongée du §0 porte le seul bouton à **290 dp** — mesuré. La règle n'est donc pas « ils
-tiennent », c'est **« ils se replient »** : le message et le libellé passent sur autant de lignes
+message de la ligne 3 dépasse à lui seul les 252 dp restants, et la locale allongée du §0 allonge
+encore message et libellé. La règle n'est donc pas « ils tiennent », c'est **« ils se replient »** : le message et le libellé passent sur autant de lignes
 qu'il faut, et la hauteur du bandeau suit. Aucun débordement, aucune troncature — le §0 est tenu
 par le repli, pas par un pari sur la longueur des textes.
 
@@ -571,22 +560,22 @@ traiter qu'un problème à la fois — celui d'en haut est toujours la cause des
 | 1 | Localisation de base refusée | bloquant | « Sans ta position, Arpendo ne sait pas où tu marches. » | « Réglages » |
 | 2 | Localisation de base refusée, **après 2 refus** | bloquant | « Android ne redemandera plus. Ouvre les réglages pour autoriser la localisation. » | « Réglages » |
 | 3 | Permission retirée **en cours de partie** | bloquant | « Tu es toujours dans la partie. Autorise la localisation pour reprendre la capture. » | « Réglages » |
-| 4 | Serveur injoignable, réseau présent, **coupure < 5 min** | avertissement | « Le serveur ne répond pas. Garde l'application ouverte, la reprise est automatique. » | — |
-| 5 | Réseau absent, **coupure < 5 min** | avertissement | « Pas de réseau. La reprise est automatique. » | — |
-| 6 | Coupure **≥ 5 min**, quelle qu'en soit la cause | avertissement | « Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. » | « Réessayer » *(après ~30 s de plus)* |
-| 7 | Vitesse au-dessus du plafond | avertissement | « Trop vite : tes pas ne comptent pas. » | — |
-| 8 | Verrou de vol actif, vol tenté | info | *« Cette tuile est à Alice. »* + *« Tu pourras la reprendre dans 1 min 12 s. »* | — |
-| 9 | Connexion instable, **aucune coupure en cours** | info | « Connexion instable » | — |
-| 10 | Arrière-plan refusé | avertissement | « Ta progression s'arrêtera si ton téléphone redémarre » | « Réglages » · « Masquer pour cette partie » |
-| 11 | Notifications refusées | avertissement | « Arpendo ne peut pas t'avertir si la capture s'arrête. » | « Réglages » · « Masquer pour cette partie » |
-| 12 | Mise à jour recommandée | info | « Une nouvelle version est disponible. » | — *le message est lui-même le lien* |
+| 4 | Session perdue **en cours de partie** — remplacée, supprimée ou expirée | bloquant | « Capture interrompue : reconnecte-toi. » — si la session a été remplacée : « Ton compte est connecté sur un autre téléphone. » | « Se connecter » |
+| 5 | Serveur injoignable, réseau présent, **coupure < 5 min** | avertissement | « Le serveur ne répond pas. Garde l'application ouverte, la reprise est automatique. » | — |
+| 6 | Réseau absent, **coupure < 5 min** | avertissement | « Pas de réseau. La reprise est automatique. » | — |
+| 7 | Coupure **≥ 5 min**, quelle qu'en soit la cause | avertissement | « Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. » | « Réessayer » *(après ~30 s de plus)* |
+| 8 | Vitesse au-dessus du plafond, **sur des hexagones capturables** (§7.3) | avertissement | « Trop vite : tes pas ne comptent pas. » | — |
+| 9 | Verrou de vol actif, vol tenté | info | *« Cette tuile est à Alice. »* + *« Tu pourras la reprendre dans 1 min 12 s. »* | — |
+| 10 | Connexion instable, **aucune coupure en cours** | info | « Connexion instable » | — |
+| 11 | Arrière-plan refusé | avertissement | « Ta progression s'arrêtera si ton téléphone redémarre » | « Réglages » · « Masquer pour cette partie » |
+| 12 | Notifications refusées | avertissement | « Arpendo ne peut pas t'avertir si la capture s'arrête. » | « Réglages » · « Masquer pour cette partie » |
 | 13 | Captures perdues, au retour au premier plan | info | *« La coupure a duré trop longtemps : 12 captures sont perdues. »* | — *(disparaît seule après 6 s)* |
 
 Notes de comportement :
 
-- **Les conditions sont mutuellement exclusives**, et elles doivent le rester. Les entrées 4 et 5
-  disent la **cause** pendant les cinq premières minutes de coupure ; l'entrée 6 dit la
-  **conséquence** au-delà et prend la main sur les deux ; l'entrée 9 ne vaut que hors coupure.
+- **Les conditions sont mutuellement exclusives**, et elles doivent le rester. Les entrées 5 et 6
+  disent la **cause** pendant les cinq premières minutes de coupure ; l'entrée 7 dit la
+  **conséquence** au-delà et prend la main sur les deux ; l'entrée 10 ne vaut que hors coupure.
 - **Vérification opposable pour toute entrée ajoutée plus tard :** aucune condition ne doit pouvoir
   être vraie en même temps qu'une condition **plus prioritaire**, sauf le couple 1/2 ci-dessous qui
   est une exception écrite. Une condition qui est un sous-ensemble d'une condition mieux placée ne
@@ -594,11 +583,15 @@ Notes de comportement :
 - **Priorité 2** : le texte change après le second refus, sinon le bouton « Réglages » semble ne
   rien faire (§9.3). C'est le seul couple d'entrées qui partage une condition logique, et
   l'exception est délibérée.
-- **Priorités 7 et 8** : voir §7.3, elles sont transitoires et pilotées par l'événement.
-- **Priorité 10 et 11** : « Masquer pour cette partie » est **par partie, jamais définitif**
+- **Priorité 4** : la session est morte hors de l'action du joueur — connexion sur un autre
+  téléphone, compte supprimé depuis le web, 90 jours sans rafraîchissement. La capture est
+  arrêtée ; « Se connecter » mène à l'écran Connexion (§4). Un compte banni ne passe pas par ce
+  bandeau : il reçoit la modale du §4. Le même état vit dans la notification (§10.2).
+- **Priorités 8 et 9** : voir §7.3, elles sont transitoires et pilotées par l'événement.
+- **Priorité 11 et 12** : « Masquer pour cette partie » est **par partie, jamais définitif**
   (§9.3). À la partie suivante, l'avertissement revient une fois.
 - **Priorité 13** : c'est le seul bandeau à disparition automatique. Il n'a pas d'action possible.
-- **Réévaluation** : les conditions 1, 2, 3, 10 et 11 sont recalculées **à chaque reprise du
+- **Réévaluation** : les conditions 1, 2, 3, 11 et 12 sont recalculées **à chaque reprise du
   premier plan**. Android ne notifie aucun changement de permission ; sans cela le joueur autorise,
   revient, voit toujours le bandeau et conclut que l'app est cassée (§9.3).
 
@@ -614,10 +607,10 @@ Paramètres (§8), Créer, Rejoindre, Choix de couleur, Tableau des scores.
 
 **Anatomie.** Feuille glissante ancrée en bas, `radius-lg` sur les coins hauts, `elev-6`, voile
 `scrim` derrière. Poignée de 32 × 4 dp centrée en haut, zone de saisie du geste de **48 dp de
-haut**. **Deux points d'ancrage** : **mi-hauteur** (55 %) et **pleine** (92 % — jamais 100 %, la
-bande de carte restante rappelle qu'on est au-dessus du jeu et donne une zone de fermeture au tap).
-**Il n'existe pas d'ancrage replié** : une feuille est ouverte ou fermée, elle ne stationne jamais
-en bas de l'écran.
+haut**. **Un seul point d'ancrage, à mi-hauteur (55 %), pour toutes les feuilles** : la carte
+restante rappelle qu'on est au-dessus du jeu et donne une zone de fermeture au tap. Un contenu plus
+haut que la feuille **défile à l'intérieur**, la feuille ne grandit pas. **Il n'existe pas
+d'ancrage replié** : une feuille est ouverte ou fermée, elle ne stationne jamais en bas de l'écran.
 
 **La barre de titre est optionnelle, feuille par feuille.** Les feuilles ouvertes depuis une action
 nommée — « Créer une partie », « Rejoindre une partie », « Choisis ta couleur », le tableau des
@@ -762,7 +755,7 @@ différents, donc deux jeux de distances aux dix couleurs joueur. Le preset `nig
 risque : l'eau sombre s'éloigne du cyan et du bleu, mais le fond de terre s'approche de l'émeraude
 `#007559` et de la prune `#773B95`.
 
-**États.** Normal : tel que décrit. Chargement : les tuiles Mapbox arrivent progressivement, comportement natif, rien à spécifier. Hors ligne : les tuiles en cache s'affichent, les zones non mises en cache restent au fond `surface-dim` — **la carte reste navigable, jamais bloquée** (§10.2). Erreur (jeton invalide, quota dépassé) : fond `surface-dim` + bandeau priorité 4. Vide, désactivé : sans objet.
+**États.** Normal : tel que décrit. Chargement : les tuiles Mapbox arrivent progressivement, comportement natif, rien à spécifier. Hors ligne : les tuiles en cache s'affichent, les zones non mises en cache restent au fond `surface-dim` — **la carte reste navigable, jamais bloquée** (§10.2). Erreur (jeton invalide, quota dépassé) : fond `surface-dim` + bandeau priorité 5. Vide, désactivé : sans objet.
 
 ### 3.3 La couche hexagones
 
@@ -787,49 +780,28 @@ l'interface — les pastilles de la liste des joueurs lisent la même table (DRY
 mêmes entités. C'est le « relief » exigé par le §3.1. Il n'est **pas** dessiné entre deux tuiles
 du même propriétaire — le territoire d'un joueur se lit comme une masse, pas comme un quadrillage.
 
-**Les quatre états visuels :**
+**Les trois états visuels :**
 
 | État | Rendu | Origine |
 |---|---|---|
 | **Normal** | Remplissage opaque (`fill-opacity: 1`), contour 25 % | §7.2 |
-| **Dézoomé** | Cellules parentes agrégées — voir ci-dessous | §7.1 |
-| **Hors ligne > 5 min** | `fill-opacity: 0.6` **sur la couche hexagones seule**. Le fond de carte, les routes et le contour restent inchangés | §10 |
-| **Carte masquée** | La couche n'existe pas — aucun widget Mapbox n'est instancié. Voir §13 | §9.3 |
+| **Hors ligne** | **Rendu normal**, opacité pleine. La coupure se dit par le bandeau (§2.4, priorités 6 et 7) et le header figé (§7.1) | §10 |
+| **Carte masquée** | La couche n'existe pas — aucun widget Mapbox n'est instancié. Voir §12.2 | §9.3 |
 
-L'opacité est **réservée au signal hors ligne**. Aucun autre état ne doit l'utiliser, sinon les
-deux deviennent illisibles ensemble. C'est ce qui commande la décision d'agrégation ci-dessous.
-Jamais de désaturation : deux joueurs aux teintes voisines deviendraient indistinguables, et c'est
-précisément pendant une coupure qu'on regarde la carte (§10.2).
+La couche reste **opaque dans tous les états** : ni opacité réduite, ni désaturation. L'une comme
+l'autre rapprochent des couleurs joueur, et c'est précisément pendant une coupure qu'on regarde la
+carte (§10.2).
 
-**Agrégation par cellules parentes au dézoom (§7.1) — décision.**
-
-| Zoom | Résolution affichée | Source |
-|---|---|---|
-| ≥ 13 | H3 res. 10 — la tuile réelle | Requête viewport |
-| 9 à 12 | **H3 res. 7** — la colonne parente dénormalisée (§13.6) | Requête viewport agrégée |
-| < 9 | H3 res. 5 | Requête viewport agrégée |
-
-Règle de rendu d'une cellule parente, en deux lignes et pas une de plus :
-
-1. **Couleur du propriétaire majoritaire** parmi les enfants possédés. Égalité : le plus petit
-   `color_id`, pour que le rendu soit déterministe et identique chez tous les joueurs.
-2. **Neutre si moins de 5 % des enfants sont possédés.** Sans ce seuil, 3 tuiles sur 343 peignent
-   une zone de 35 km² et la carte du monde devient un damier mensonger.
-
-Alternatives écartées, et pourquoi : moduler l'opacité selon le taux de couverture entrerait en
-collision avec le signal hors ligne ; mélanger les couleurs des propriétaires produirait des
-teintes hors palette, donc non validées pour le daltonisme, et souvent proches d'une couleur
-joueur existante.
+**Chargement — décision.** La partie arrive **entière**, compressée, puis par deltas (cadrage §7.1) :
+toutes les tuiles de la partie sont dans la source, à tous les zooms, **sans agrégation** par
+cellules parentes.
 
 **Animation de capture (§4.1) — décision.**
 
-- **Remplissage radial de 300 ms** (`motion-map`) depuis le neutre — ou depuis la couleur de
-  l'ancien propriétaire — vers la couleur du joueur. **Le remplissage part du point de contact du
-  marqueur**, pas du centre de la tuile, et **ce n'est pas un fondu uniforme** : la couleur se
-  répand depuis les pieds du joueur jusqu'aux six côtés. C'est mécaniquement vrai — la couleur
-  vient de lui — et c'est ce qui distingue une capture d'un simple changement d'état.
+- **La tuile prend la couleur du joueur en entier dès qu'il y entre**, depuis le neutre — ou
+  depuis la couleur de l'ancien propriétaire —, en `motion-map`, sans remplissage radial.
   *Implémentation : voir le repli du §15.2 si `fill-color-transition` n'est pas exposé côté
-  Flutter ; une couche éphémère animée depuis Dart rend le radial aussi bien, voire mieux.*
+  Flutter.*
 - **Pulsation du contour** : la largeur du contour de la seule tuile capturée passe de 1 à 3 dp
   puis revient, en 400 ms. Elle attire l'œil sans déplacer la caméra.
 - **Un retour haptique léger** (`HapticFeedback.lightImpact`). C'est le seul retour perçu quand le
@@ -841,23 +813,22 @@ joueur existante.
 
 **États de la couche.** Vide : une partie neuve n'a aucune tuile — la couche existe, la source est
 un `FeatureCollection` vide, et la carte est simplement celle du monde. Aucun message ; le vide est
-l'état de départ normal et il est explicite par lui-même. Chargement : voir §14. Erreur de
-chargement du viewport : la couche conserve les dernières données connues et le bandeau réseau
+l'état de départ normal et il est explicite par lui-même. Chargement : voir §13.2. Erreur de
+chargement : la couche conserve les dernières données connues et le bandeau réseau
 prend le relais — ne jamais vider la couche sur une erreur, on effacerait un territoire qui existe.
 
 ### 3.4 Marqueur du joueur et pastilles des autres
 
 **Rôle.** Situer le joueur ; situer les autres uniquement via leur territoire (§5.2, §7.5).
 
-- **Le joueur** : `LocationPuck3D`, modèle glTF, orienté selon le cap (§7.4). C'est le seul
+- **Le joueur** : `LocationPuck3D`, modèle glTF. Il **ne suit pas le cap** et tourne avec la
+  caméra quand la carte pivote. C'est le seul
   élément en volume de toute l'interface — c'est ce qui en fait un jeu et pas une carte.
   **Spécification complète du modèle en §3.4.1.**
 - **Les autres joueurs** : **il n'y a pas de pastille de position.** Le cadrage est net : aucune
   position n'est jamais diffusée (§7.5). Les **pastilles colorées** représentent un joueur **dans
   les listes** (participants, flux, classement) : une pastille de 16 dp remplie de sa couleur, avec
   un contour de 1 dp à 25 %. **Aucun marqueur d'autre joueur n'apparaît sur la carte.**
-- **Repli** : si le magnétomètre est absent ou incalibré, retour au nord sans casser le
-  verrouillage (§7.4). Aucun message — c'est une dégradation que le joueur n'a pas à comprendre.
 
 #### 3.4.1 Le modèle du marqueur — spécification
 
@@ -874,8 +845,8 @@ permet de suivre les coordonnées GPS sans jamais avoir à poser un pied.
 | Aspect | Valeur |
 |---|---|
 | Triangles | **320 à 400**, une seule mesh fermée |
-| Matériau | `KHR_materials_unlit` — aplat pur, aucun spéculaire, aucune normal map |
-| Contour | *backface hull* : copie de la mesh à **+3 % d'échelle**, normales inversées, `#1A1D18` |
+| Ombrage | **deux tons peints dans sa texture** — sans ombrage, un objet en volume se lit comme un autocollant ; aucun spéculaire, aucune normal map |
+| Contour | *backface hull* : copie de la mesh à **+3 % d'échelle**, normales inversées, `#1A1D18` — **un liseré unique**, le même dans les deux modes |
 | Ombre portée | **aucune** |
 | Disque de contact | ellipse aplatie `#1A1D18` à **18 %**, **sans flou**, ⌀ 20 px à l'écran |
 
@@ -889,7 +860,7 @@ se complexifie.
 | Zone | Traitement | Part |
 |---|---|---|
 | Coque haute | `surface` `#FDFBF6` | ~55 % |
-| **Bandeau bas** | **couleur du joueur, aplat pur** | ~45 % |
+| **Bandeau bas** | **couleur du joueur** | ~45 % |
 
 **Pourquoi pas une teinte intégrale.** Le joueur se tient presque toujours **sur sa propre tuile,
 donc sur sa propre couleur**. Un marqueur entièrement teinté disparaîtrait dans son propre
@@ -949,9 +920,9 @@ logotype sont livrées avec `03-identite-visuelle.md` §1.5.
 | Normal | Bouton officiel Google, libellé « Se connecter avec Google » |
 | Chargement | Libellé remplacé par un indicateur, bouton **désactivé**, le reste de l'écran reste actif |
 | Erreur — annulation par l'utilisateur | Retour au normal, **aucun message** : il a annulé, il le sait |
-| Erreur — réseau | Bandeau priorité 5, bouton réactivé |
+| Erreur — réseau | Bandeau priorité 6, bouton réactivé |
 | Erreur — refus serveur (compte `banned`, §12.6) | Modale : « Ce compte ne peut plus accéder au jeu. » + « Fermer ». Aucun détail, aucun recours dans l'app |
-| Hors ligne | Bouton désactivé + bandeau priorité 5. Tenter une authentification hors ligne échoue toujours |
+| Hors ligne | Bouton désactivé + bandeau priorité 6. Tenter une authentification hors ligne échoue toujours |
 | Vide, désactivé | Sans objet |
 
 ### 4.1 Choix du pseudo — première connexion uniquement
@@ -1059,8 +1030,7 @@ plutôt que par deux boutons grisés sans explication.
 
 ### 5.1 Bloc « Créer une partie »
 
-**Rôle.** Choisir la durée, qui fige tout le reste : `ends_at`, le verrou de vol, la fréquence des
-bilans du flux (§8.2, §4.2, §11.5).
+**Rôle.** Choisir la durée, qui fige tout le reste : `ends_at` et le verrou de vol (§8.2, §4.2).
 
 **Contenu.**
 
@@ -1132,7 +1102,7 @@ n'a rien à chercher.
 | Partie terminée | « Cette partie est terminée. » |
 | Partie complète (10 joueurs) | « Cette partie a déjà 10 joueurs. » |
 | Déjà dans une partie | « Tu es déjà dans une partie. » — cas de course : ne peut se produire que sur deux appareils |
-| Erreur réseau | Bandeau priorité 4, bouton réactivé |
+| Erreur réseau | Bandeau priorité 5, bouton réactivé |
 | Hors ligne | Bouton **actif**. Au tap : indicateur, échec, puis « Pas de réseau. Le code n'est pas vérifié. » sous le champ. Le code saisi est conservé |
 
 Quatre messages d'échec distincts, pas un seul générique. Un code refusé sans motif conduit le
@@ -1154,7 +1124,7 @@ grille est en bande basse ; le bouton de validation sous elle.
 | Disponible | Disque plein, contour 1 dp à 25 % |
 | **Sélectionnée** | Contour 3 dp `on-surface` **+ coche** au centre — jamais la couleur seule |
 | **Prise** | Disque à 30 % d'opacité, **barré d'une diagonale**, non tappable, `Semantics(enabled: false)` |
-| Chargement | Grille en squelette pendant la lecture des couleurs libres |
+| Chargement | Indicateur (§13.2) pendant la lecture des couleurs libres |
 | Erreur | « Les couleurs disponibles ne sont pas arrivées. » + « Réessayer » |
 
 **Aperçu.** Au-dessus de la grille, un aperçu de **96 dp** montrant un petit fragment de carte avec
@@ -1190,7 +1160,7 @@ la couleur.
 consent **avant** de s'engager : une fois la couleur choisie, le joueur se considère dans la partie,
 et un avertissement qui arriverait après serait lu comme une formalité à balayer.
 
-**Forme.** **Une feuille modale** (§2.5) en pleine hauteur, pas un écran. Elle appartient au
+**Forme.** **Une feuille modale** (§2.5), pas un écran. Elle appartient au
 parcours d'entrée en partie, qui se déroule par-dessus l'Accueil.
 
 > **Titre** — « Joue prudemment »
@@ -1247,7 +1217,7 @@ qui suit découle de là : chaque contrôle posé sur la carte vole des pixels e
 | **Puces de header** (identité + score à gauche, timer à droite) — **inertes, aucune cible tactile** | Haut, 40 dp, flottantes | Oui — **surfaces d'affichage, pas des contrôles** (§7.1) |
 | Bandeau | Sous le header | Conditionnel, un seul (§2.4) |
 | **Pile d'activité** | Bas gauche, 32 dp du bas | Oui — **surface d'affichage, pas un contrôle** (§7.2.1) |
-| Bouton « Recentrer » | Bas droite, 96 dp du bas | **Conditionnel** — visible ⇔ caméra libre (§7.3) |
+| Bouton « Recentrer » | Bas droite, 96 dp du bas | **Conditionnel** — visible ⇔ caméra libre ou carte tournée (§7.3) |
 | **Bouton d'action « Partie »** | Bas droite, 32 dp du bas | Oui — ouvre la feuille Partie (§7.4) |
 | Carte | Tout le reste | Oui |
 
@@ -1466,18 +1436,19 @@ jamais gris, il n'y a rien de faux dedans, juste du périmé. Vide, désactivé 
 
 | Aspect | Décision |
 |---|---|
-| Rôle | Repasser en caméra verrouillée. **Sert aussi d'indicateur d'état** : visible = mode libre. Un élément, deux fonctions |
+| Rôle | Repasser en caméra verrouillée **et remettre le nord en haut**. **Sert aussi d'indicateur d'état** : visible = caméra libre **ou carte tournée**. Un élément, deux fonctions |
 | Position | **Bas droite**, 16 dp du bord droit, **au-dessus du bouton d'action « Partie »** (32 + 56 + 8 = 96 dp du bas) |
 | Pourquoi là | Zone du pouce, côté dominant de la majorité, et il ne recouvre pas le marqueur du joueur qui est au centre |
 | Taille | 56 dp, `elev-3`, **plus contour 1 dp** (§1.3) |
 | Apparition | Fondu + translation de 8 dp, `motion-base`. **Jamais un surgissement** : il apparaît pendant que le doigt est sur la carte |
 
-**États.** Normal : visible en caméra libre. Vide/masqué : caméra verrouillée. Chargement : sans
+**États.** Normal : visible en caméra libre ou carte tournée. Vide/masqué : caméra verrouillée,
+nord en haut. Chargement : sans
 objet. Erreur : sans objet. Désactivé : sans objet — s'il n'est pas actionnable, il n'est pas là.
 Hors ligne : **inchangé et pleinement fonctionnel** ; le GPS est indépendant du réseau (§7.3).
 
 **Le tap sur un hexagone ne fait rien au MVP.** C'est le geste le plus instinctif sur une carte d'hexagones colorés (« c'est à qui, ça ? »), et le seul retour prévu
-sur l'appartenance d'une tuile est le bandeau de priorité 8, qui suppose d'y **marcher**
+sur l'appartenance d'une tuile est le bandeau de priorité 9, qui suppose d'y **marcher**
 physiquement. Le besoin est réel et il est déjà enregistré : le cadrage §7.6 spécifie une modale
 « Mes hexagones », reportée après le MVP.
 
@@ -1508,14 +1479,8 @@ aujourd'hui, elle doit se payer aujourd'hui.
 **Anatomie.**
 
 ```
-        ┌──────────────────────────────┐  ← plus ancien, opacité 0,25
-        │ ⬢⬢ Alice a pris 5 tuiles…    │
-        ├──────────────────────────────┤  ← opacité 0,50
-        │ ⬢ Chloé rejoint la partie.   │
-        ├──────────────────────────────┤  ← opacité 1
-        │ ⬢ Bob passe en tête.         │
-        ├──────────────────────────────┤  ← plus récent, opacité 1
-        │ ⬢ Alice dépasse 250 tuiles.  │
+        ┌──────────────────────────────┐
+        │ ⬢ Chloé rejoint la partie.   │  ← l'entrée la plus récente
         └──────────────────────────────┘
    ▲ 32 dp du bas — même ligne de base que le bouton d'action « Partie »
 ```
@@ -1524,51 +1489,43 @@ aujourd'hui, elle doit se payer aujourd'hui.
 |---|---|
 | Position | **Bas gauche.** 16 dp du bord gauche, **32 dp du bas** — même ligne de base que le bouton d'action « Partie », qui est en bas **droite**. Les deux ne se rencontrent jamais : la pile est plafonnée à 240 dp de large |
 | Largeur | **240 dp maximum.** Laisse 56 dp au bouton Recentrer plus les marges, sur les 360 dp de l'écran de référence |
-| Profondeur | **4 entrées au maximum**, la plus récente **en bas** |
-| Dégradé d'opacité | **1 · 1 · 0,70 · 0,45**, du plus récent au plus ancien. **Deux lignes pleines, deux qui s'effacent.** 0,45 est un **plancher** : en dessous, du texte de 12 dp cesse d'être lisible pour tout le monde. Le dégradé est une profondeur, pas une disparition |
+| Profondeur | **Une seule ligne** : l'entrée la plus récente |
 | Ligne | Une seule ligne de texte, `type-caption`, **tronquée à l'ellipse** — jamais deux lignes, sinon la pile double de hauteur sans prévenir |
-| **Grandes tailles de police** | La pile **perd des entrées plutôt que des caractères** : 3 entrées au-dessus de `textScaler` 1,3, **2 au-dessus de 1,6**. La troncature reste, mais elle s'applique à une ligne qui a la place d'être lue — sans cette règle, il ne resterait qu'une dizaine de caractères par ligne à 200 % |
-| Fond | Chaque ligne porte sa **plaque** `surface` **opaque**, `radius-sm`, plus le contour de 1 dp du §1.3. Sans plaque, du texte de 12 dp sur des hexagones saturés est illisible au soleil ; **et une plaque translucide ne permet pas de mesurer le contraste** (§1.5, règle de composition). Aucune transparence, aucun flou |
-| Pastilles | Les couleurs des joueurs cités, 10 dp, en tête de ligne — comme dans l'onglet d'origine |
+| Fond | La ligne porte sa **plaque** `surface` **opaque**, `radius-sm`, plus le contour de 1 dp du §1.3. Sans plaque, du texte de 12 dp sur des hexagones saturés est illisible au soleil ; **et une plaque translucide ne permet pas de mesurer le contraste** (§1.5, règle de composition). Aucune transparence, aucun flou |
+| Pastilles | Les couleurs des joueurs cités, 10 dp, en tête de ligne |
 
 **Le geste — la décision qui rend la chose possible.**
 
-- **Toute la pile est en `IgnorePointer`**, sauf la ligne du bas. Un élément qui n'est pas testé au
-  toucher **n'intercepte rien** : le glissement de carte traverse la pile et va à la carte. C'est ce
-  qui permet à une surcouche permanente de coexister avec la règle du §7.2, là où un contrôle
-  ordinaire l'aurait cassée.
-- **La pile reste dans l'arbre d'accessibilité.** Ne pas être touchable ne veut pas dire ne pas
-  être lisible : la pile est **la seule surface d'activité
-  permanente du jeu**, et un joueur utilisant un lecteur d'écran doit l'entendre. `IgnorePointer`
-  est précisément le widget qui peut l'en retirer selon la version de Flutter et la manière dont
-  il est posé. **La règle est donc explicite et vérifiable :** les quatre entrées sont annoncées,
-  dans l'ordre du plus récent au plus ancien, sous un `Semantics(container: true,
-  label: 'Activité récente')` ; la ligne du bas déclare en plus son action de tap. Un test
-  d'accessibilité couvre ce point, il ne se vérifie pas à l'œil.
-- **La ligne du bas est une cible de tap uniquement**, hauteur tactile 48 dp (§1.4 autorise
+- **La ligne est une cible de tap uniquement**, hauteur tactile 48 dp (§1.4 autorise
   explicitement l'extension de la zone autour du dessin). Elle déclare `onTap` et **rien d'autre** :
   un glissement qui démarre dessus est gagné par le reconnaisseur de la carte, exactement comme
-  aujourd'hui entre le bouton d'action « Partie » et la carte.
+  entre le bouton d'action « Partie » et la carte. C'est ce qui permet à une surcouche permanente
+  de coexister avec la règle du §7.2, là où un contrôle ordinaire l'aurait cassée.
+- **La pile est un seul nœud d'accessibilité.** Elle est **la seule surface d'activité permanente
+  du jeu**, et un joueur utilisant un lecteur d'écran doit l'entendre. **La règle est explicite et
+  vérifiable :** la ligne est annoncée sous un `Semantics(container: true,
+  label: 'Activité récente')`, avec son texte et son action de tap. Un test d'accessibilité couvre
+  ce point, il ne se vérifie pas à l'œil.
 - **Tap → la modale « Activité »**, qui porte la liste complète (§7.2.2).
 
 **Comportement.**
 
 | Événement | Rendu |
 |---|---|
-| Nouvelle entrée | Elle apparaît en bas, les autres montent d'un cran et perdent un pas d'opacité, la plus ancienne sort. `motion-base`, jamais de saut |
-| **Lot d'entrées** au retour du réseau | **Sans animation**, comme les tuiles (§3.3). On ne rejoue pas trois heures de journal en cascade |
+| Nouvelle entrée | Elle **remplace** la précédente, en fondu `motion-base`, jamais de saut |
+| **Lot d'entrées** au retour du réseau | **Sans animation**, comme les tuiles (§3.3) : la ligne montre directement la plus récente |
 | Aucune entrée dans la partie | **La pile n'existe pas.** Aucun état vide sur la carte : le vide se dit dans la modale, pas sur le jeu |
 | Feuille Partie ouverte | La pile est **masquée** — elle serait derrière le voile |
 | Bandeau affiché (§2.4) | La pile est **inchangée** : le bandeau est en haut, elle est en bas |
 | `MediaQuery.disableAnimations` | Les entrées apparaissent sans transition, la pile reste |
 
-**États.** Normal : ci-dessus. Vide : absente. Chargement : absente — on n'affiche pas un squelette
+**États.** Normal : ci-dessus. Vide : absente. Chargement : absente — on n'affiche pas d'indicateur
 sur la carte. Erreur : absente, et la modale porte le message ; une surcouche de carte n'est pas un
-endroit où signaler une panne. Désactivé : sans objet. **Hors ligne** : la pile reste avec ses
-dernières entrées connues, sans mention de fraîcheur — elle est déjà datée par nature, et le
+endroit où signaler une panne. Désactivé : sans objet. **Hors ligne** : la pile reste avec sa
+dernière entrée connue, sans mention de fraîcheur — elle est déjà datée par nature, et le
 bandeau réseau dit l'essentiel.
 
-**Ce que ça coûte.** La pile occupe **240 × 120 dp**, soit **28 800 dp²** du coin bas-gauche de la
+**Ce que ça coûte.** La pile occupe **≈ 240 × 30 dp**, soit **7 200 dp²** du coin bas-gauche de la
 carte. Les 74-80 % de carte visible annoncés au §2.2 sont exacts **au sens de la mise en page** —
 la pile n'est pas un élément de flux, la carte s'étend jusqu'à la safe area basse sous elle — mais
 ils ne disent rien de la **lisibilité** de ce coin. Il faut le dire ici plutôt que de laisser le
@@ -1582,29 +1539,25 @@ pourcentage le suggérer.
    couvre jamais la tuile sur laquelle on se trouve, c'est-à-dire la seule dont la couleur change
    à l'instant où on la regarde (§3.3).
 
-Le §7.0 passe donc de « deux contrôles permanents » à **deux contrôles et une surface
-d'affichage**, cette dernière ne consommant aucun geste.
-
 #### 7.2.2 La modale « Activité »
 
-**Rôle.** Porter la liste complète, ce que quatre lignes tronquées ne peuvent pas faire. C'est
+**Rôle.** Porter la liste complète, ce qu'une ligne tronquée ne peut pas faire. C'est
 l'usage du soir : lire ce qui s'est passé dans la journée.
 
-**Forme.** Feuille modale (§2.5) en pleine hauteur, **avec son titre** « Activité » — on y arrive
-par un tap sur un élément nommé, la règle du §2.5 s'applique. Contenu, formats, neuf types
-d'entrée, pagination et états : **identiques à ce que spécifiait l'onglet** (§7.4), déplacés sans
-modification.
+**Forme.** Feuille modale (§2.5), **avec son titre** « Activité » — on y arrive par un tap sur un
+élément nommé, la règle du §2.5 s'applique. Contenu, formats, types d'entrée et états : sous
+« Contenu de la modale « Activité » » (§7.4).
 
 **Pourquoi une feuille et pas un agrandissement de la pile.** La pile est un objet de coup d'œil,
 la modale un objet de lecture. Les faire cohabiter dans une même surface qui grandit aurait produit
-un troisième point d'ancrage de feuille, en concurrence avec ceux de la feuille Partie (§2.5) sur le
+un second point d'ancrage de feuille, en concurrence avec celui de la feuille Partie (§2.5) sur le
 même bord d'écran.
 
 ### 7.3 Le bandeau d'explication — verrou de vol et vitesse
 
 **Rôle.** Expliquer une action sans effet. Le cadrage justifie explicitement le compte à rebours du
 verrou de vol par : *« sans lui, marcher sur une tuile adverse sans rien obtenir passera pour un
-bug »* (§4.2). **Le plafond de 50 km/h (§4.3) pose exactement le même problème et n'a aucun retour
+bug »* (§4.2). **Le plafond de 25 km/h (§4.3) pose exactement le même problème et n'a aucun retour
 prévu par le cadrage.** Les deux sont traités par le même composant, parce qu'ils ont le même
 besoin.
 
@@ -1624,8 +1577,8 @@ l'effet cesse. Motifs :
 
 | Cas | Déclencheur | Texte | Fin |
 |---|---|---|---|
-| **Verrou de vol** | Le joueur entre dans un hexagone appartenant à un autre joueur alors que `last_steal_at` + recharge est dans le futur | **Deux lignes.** *« Cette tuile est à Alice. »* en `type-label`, puis *« Tu pourras la reprendre dans 1 min 12 s. »* en `type-caption`, décompté à la seconde | À 0, le message se remplace 3 s par « Tu peux la reprendre. » puis disparaît |
-| **Vitesse** | La moyenne glissante dépasse 50 km/h **et** le joueur traverse des hexagones capturables | « Trop vite : tes pas ne comptent pas. » | Dès que la vitesse repasse sous le seuil |
+| **Verrou de vol** | Le joueur entre dans un hexagone appartenant à un autre joueur moins d'une recharge après son dernier vol **à ce joueur** — 3 min pour une partie de 4 h au plus, 5 min au-delà | **Deux lignes.** *« Cette tuile est à Alice. »* en `type-label`, puis *« Tu pourras la reprendre dans 1 min 12 s. »* en `type-caption`, décompté à la seconde | À 0, le message se remplace 3 s par « Tu peux la reprendre. » puis disparaît |
+| **Vitesse** | La vitesse, mesurée sur 30 s de déplacement net, dépasse 25 km/h **et** le joueur traverse des hexagones capturables | « Trop vite : tes pas ne comptent pas. » | Dès que la vitesse repasse sous le seuil |
 
 Le second déclencheur est doublement conditionné : afficher « trop rapide » à un passager de train
 qui traverse un désert d'hexagones neutres qu'il ne voulait pas capturer serait une nuisance. Le
@@ -1645,9 +1598,9 @@ une autre raison et que le bandeau réseau, plus prioritaire, dit déjà l'essen
 
 ### 7.4 La feuille « Partie »
 
-**Rôle.** Réunir en un seul composant tout ce que §15 listait comme éléments séparés de l'écran de
-jeu : liste des participants (§7.5), flux d'activité (§11), code de partie (§6), départ définitif
-(§4.4).
+**Rôle.** Réunir en un seul composant ce qui se consulte à froid pendant une partie : liste des
+participants (§7.5) et code de partie (§6), plus l'entrée vers la modale Paramètres (§8). Le flux
+d'activité (§11) vit sur la carte (§7.2.1), le départ définitif (§4.4) dans la modale Paramètres.
 
 **Décision (§15, points 2 et 3) : un panneau glissant à onglets, pas des modales séparées.**
 
@@ -1656,9 +1609,9 @@ la caméra vers sa dernière tuile capturée (§7.5). Une modale plein écran ca
 l'action qu'on vient de déclencher — il faudrait la fermer pour voir, puis la rouvrir. Le panneau à
 mi-hauteur laisse la carte visible pendant que la caméra se déplace.
 
-Pourquoi un seul panneau à onglets plutôt que trois panneaux : ce seraient trois composants
+Pourquoi un seul panneau à onglets plutôt que deux panneaux : ce seraient deux composants
 identiques à la donnée près. Le cadrage impose l'unicité de composant pour les bandeaux (§9.3) ; le
-même raisonnement s'applique ici. Et trois panneaux, c'est trois boutons flottants sur la carte.
+même raisonnement s'applique ici. Et deux panneaux, c'est deux boutons flottants sur la carte.
 
 **Anatomie.**
 
@@ -1752,18 +1705,15 @@ Une ligne par joueur, hauteur **64 dp**, tappable en entier.
 direct**. La caméra passe en mode libre : le bouton « Recentrer » apparaît, ce qui indique
 exactement comment revenir.
 
-**La pastille voyage avec la caméra.** Le déplacement se fait
-par **transition d'élément partagé** (`Hero`) : la pastille de 16 dp de la ligne quitte la liste et
-devient le repère posé sur la tuile de destination, pendant que la feuille redescend et que la
-caméra glisse. Motif : un glissement de caméra seul ne relie pas l'action à son résultat — le
+**Un repère marque l'arrivée.** Pendant que la feuille redescend et que la caméra glisse, un
+repère — la pastille de 16 dp du joueur — apparaît **en fondu** (`motion-fast`) sur la tuile de
+destination. Motif : un glissement de caméra seul ne relie pas l'action à son résultat — le
 joueur tape une ligne, l'écran bouge, et rien ne dit que ce qu'il voit **est** ce qu'il a demandé.
-La pastille qui voyage le dit sans un mot. Le repère disparaît en fondu après 2 s, ou au premier
-geste sur la carte.
+Le repère à sa couleur le dit sans un mot. Il disparaît en fondu après 2 s, ou au premier geste
+sur la carte.
 
-**Arrivée de la liste.** Les lignes apparaissent en cascade, `motion-stagger` — **30 ms par ligne,
-plafonnée à 8 lignes**. Au-delà de huit, les dernières traînent et la liste paraît lente au lieu de
-paraître vivante. La même règle vaut pour la modale Activité (§7.2.2) et pour l'historique des
-parties (§8.2).
+**Arrivée de la liste.** Les lignes arrivent avec la feuille, d'un seul bloc : pas d'apparition en
+cascade. La même règle vaut pour la modale Activité (§7.2.2).
 
 **États.**
 
@@ -1772,29 +1722,28 @@ parties (§8.2).
 | Normal | La liste |
 | **Vide** | Un seul joueur : sa ligne est affichée, suivie de « Personne d'autre pour l'instant. » et d'un bouton « Inviter » qui bascule sur l'onglet Inviter. C'est le cas normal juste après la création (§9) |
 | **Vide par joueur** | Un joueur qui vient de rejoindre : « aucune capture pour l'instant » à la place de la fraîcheur. La ligne est **non tappable** — jamais de saut vers des coordonnées nulles (§7.5) |
-| Chargement | Trois lignes en squelette |
+| Chargement | Indicateur (§13.2) |
 | Erreur | « La liste des joueurs n'est pas arrivée. » + « Réessayer » |
 | Désactivé | Une ligne sans capture, comme ci-dessus |
 | Hors ligne | Dernières valeurs connues + mention en tête de liste : *« Mis à jour il y a 6 min »* |
 
 #### Contenu de la modale « Activité » (§11)
 
-Liste chronologique inverse, la plus récente en haut. Chaque entrée porte **un horodatage** et
-**une bande de distance** (§11.2).
+Liste chronologique inverse, la plus récente en haut. Chaque entrée porte **un horodatage**
+(§11.2).
 
 ```
-⬢⬢  il y a 12 min · dans ta région
-    Sur la dernière heure : Alice +23 tuiles, Bob +12, Chloé +4.
+⬢  il y a 12 min
+   Chloé rejoint la partie.
 ```
 
 | Élément | Format |
 |---|---|
 | Horodatage | Relatif sous une heure : *« il y a 12 min »*. Absolu au-delà : *« Hier 18 h 42 »* |
-| Bande de distance | « près de toi » (< 2 km) · « dans ta région » (2–50 km) · « loin » (> 50 km) |
-| Calcul de la bande | **Localement, sur l'appareil**, depuis le centre de gravité reçu et la position locale. La position du lecteur ne quitte jamais l'appareil (§11.2) |
 | Pastilles | Les couleurs des joueurs cités, en tête de ligne |
 
-Les **onze** types d'entrée, avec leurs textes :
+Les **quatre** types d'entrée — les événements de structure de la partie (§11.3) —, avec leurs
+textes :
 
 | Type | Texte |
 |---|---|
@@ -1802,45 +1751,17 @@ Les **onze** types d'entrée, avec leurs textes :
 | Départ définitif | *« Bob quitte la partie. 137 tuiles sont libérées. »* — le nombre est obligatoire (§11.3) |
 | Fin imminente | *« La partie se termine dans 1 heure. »* / *« …dans 10 minutes. »* |
 | Fin de partie | *« La partie est terminée. »* |
-| Bilan périodique | « Sur la dernière heure : Alice +23 tuiles, Bob +12, Chloé +4. » |
-| Tête du classement | « Bob passe en tête. » |
-| Palier de territoire | *« Alice dépasse 250 tuiles. »* |
-| Vols agrégés | « Alice a pris 5 tuiles à Bob dans la dernière heure. » |
-| Rythme exceptionnel | « Chloé a capturé 30 tuiles en 20 minutes. » |
-| **Vol subi** *(ajout)* | *« Alice t'a pris 2 tuiles. »* |
-| **Vol réussi** *(ajout)* | *« Tu as pris 3 tuiles à Alice. »* |
 
-> **Pourquoi les deux derniers existent.** Les neuf premiers sont à la **troisième personne** : ils
-> racontent ce que les autres font entre eux. Or le §4.2 fonde le verrou de vol sur le fait qu'un
-> joueur doit comprendre ce qui lui arrive, et le §7.1 sur le fait qu'une **baisse de score
-> inexpliquée passe pour un bug**. Le bandeau du §7.3 et le bilan de retour du §7.1 disent la
-> baisse **au moment où elle se voit** ; ces deux types-là en sont **la trace consultable
-> ensuite**. Le header dit « −200 », le journal dit **qui** et **quand**.
->
-> **Trois règles qui les encadrent :**
->
-> 1. **Ils remplacent le type « Vols agrégés » quand le lecteur est concerné**, ils ne s'y
->    ajoutent pas. Une même série de vols ne produit jamais deux entrées.
-> 2. **Ils sont agrégés sur la même fenêtre** que les vols entre tiers (§11.5) — jamais une entrée
->    par tuile, sinon un joueur qui traverse un territoire adverse produit trente lignes.
-> 3. **Ils ne nomment aucun lieu** et portent la bande de distance comme les autres (§11.1). « Près
->    de toi » y est fréquent par construction : un vol se produit là où l'on est.
-
-**Aucune entrée ne nomme un lieu** (§11.1). La bande de distance est le seul repère spatial, et
-c'est un palier grossier, jamais une valeur chiffrée.
-
-**Distinction visuelle.** Les entrées structurelles (arrivée, départ, fin) portent un liseré à
-gauche ; les entrées de progression n'en portent pas. Deux niveaux, pas neuf icônes.
+**Aucune entrée ne nomme un lieu** (§11.1), et aucune ne porte de repère spatial.
 
 **États.**
 
 | État | Rendu |
 |---|---|
-| Normal | La liste, **paginée** (§12.4) : chargement de la page suivante à l'approche du bas |
-| **Vide** | « Rien à relever pour l'instant. Le premier bilan tombe dans 5 minutes. » — le délai est calculé depuis la fréquence de la partie (§11.5), ce qui transforme un vide en attente comprise |
-| Chargement | Trois lignes en squelette |
-| Chargement de page | Indicateur de 32 dp en pied de liste |
-| Erreur | En pied de liste : « La suite n'est pas arrivée. » + « Réessayer ». Les entrées déjà chargées restent |
+| Normal | La liste entière |
+| **Vide** | « Rien à relever pour l'instant. » |
+| Chargement | Indicateur (§13.2) |
+| Erreur | « L'activité n'est pas arrivée. » + « Réessayer ». Les entrées déjà reçues restent |
 | Hors ligne | Entrées en cache + mention en tête : *« Mis à jour il y a 6 min »* |
 | Désactivé | Sans objet |
 
@@ -1880,7 +1801,7 @@ interface unique** — c'est-à-dire par l'architecture, pas par un trou dans la
 emplacement vide est un composant qui n'existe qu'au cas où.
 
 **États.** Normal. Chargement : le code arrive avec l'état de partie, donc jamais absent en
-pratique ; si absent, squelette. Erreur : « Le code n'est pas arrivé. » + « Réessayer ».
+pratique ; si absent, indicateur (§13.2). Erreur : « Le code n'est pas arrivé. » + « Réessayer ».
 Hors ligne : le code est en cache local et reste affiché — **c'est précisément la situation où on
 veut le lire**, avec des amis autour de soi et un réseau saturé. Vide, désactivé : sans objet.
 
@@ -1934,8 +1855,8 @@ de 4 s sur le Menu : *« Tu as quitté la partie. »*
 | Normal | **Puces de header** + carte + **pile d'activité** + bouton d'action « Partie » |
 | Chargement initial | Carte au fond `surface-dim`, puce de score avec « — hex · — pts », bouton d'action présent mais inactif, **pile absente**. **Aucun voile plein écran** : la carte doit apparaître dès qu'elle peut |
 | Vide | Partie neuve, aucune tuile et aucune entrée : état normal, **sans pile**. Le vide n'appelle aucun message ici |
-| Erreur de viewport | Dernières données conservées + bandeau. **Ne jamais vider la couche** |
-| Hors ligne | Couche à 60 %, bandeau 5 ou 6, carte navigable, capture selon la phase (§10.1) |
+| Erreur de chargement | Dernières données conservées + bandeau. **Ne jamais vider la couche** |
+| Hors ligne | Bandeau 6 ou 7, carte navigable, capture selon la phase (§10.1) |
 | Localisation refusée | Carte **non instanciée**, fond `surface-dim`, bandeau bloquant, **bouton d'action « Partie » actionnable** — le seul chemin vers les Permissions (§12.2) |
 | Désactivé | Sans objet — un écran de jeu n'est jamais désactivé, il est expliqué |
 
@@ -1949,7 +1870,7 @@ sans permission de localisation garde l'accès à cette modale, donc garde accè
 en toutes circonstances, et à la suppression de son compte — depuis le Menu directement, depuis une
 partie par le lien web du bloc Informations (§15, note de cohérence).
 
-**Forme.** Feuille modale (§2.5) en pleine hauteur. **Deux points d'ouverture, un par contexte :**
+**Forme.** Feuille modale (§2.5). **Deux points d'ouverture, un par contexte :**
 l'icône de la barre d'onglets de la feuille Partie **en partie** (§7.4), l'icône de la barre de
 titre **au Menu** (§5). Il n'y en a jamais deux à la fois.
 
@@ -1959,14 +1880,13 @@ titre **au Menu** (§5). Il n'y en a jamais deux à la fois.
 |---|---|---|---|---|---|
 | 1 | Identité | Pastille de couleur si en partie · pseudo, **lecture seule** · **l'adresse du compte Google**, en `type-caption` et `on-surface-muted` : *« compte Google · theo@gmail.com »* · mention « Ton pseudo est définitif. » | ✔ | ✔ | — |
 | 2 | **Permissions** | Ligne avec **pastille d'alerte** si un niveau manque → réglages système | ✔ | ✔ | 64 dp |
-| 3 | **Historique des parties** | Liste des parties terminées, paginée | ✔ | ✔ | 64 dp / ligne |
-| 4 | Informations | Version de l'app · « Politique de confidentialité » · « Conditions d'utilisation » · **« Supprimer mon compte depuis le web »** | ✔ | ✔ | 48 dp |
-| **5** | **Cette partie** | Libellé de section, puis, après `space-12`, **« Quitter la partie »** — bouton texte `danger` | ✔ **en dernier** | ✖ | 48 dp |
-| **5** | **Ce compte** | Libellé de section, puis « Se déconnecter de Google » — bouton texte neutre, puis après `space-12` **« Supprimer mon compte »** — bouton texte `danger` | ✖ | ✔ | 48 dp |
+| 3 | Informations | Version de l'app · « Politique de confidentialité » · « Conditions d'utilisation » · **« Supprimer mon compte depuis le web »** | ✔ | ✔ | 48 dp |
+| **4** | **Cette partie** | Libellé de section, puis, après `space-12`, **« Quitter la partie »** — bouton texte `danger` | ✔ **en dernier** | ✖ | 48 dp |
+| **4** | **Ce compte** | Libellé de section, puis « Se déconnecter de Google » — bouton texte neutre, puis après `space-12` **« Supprimer mon compte »** — bouton texte `danger` | ✖ | ✔ | 48 dp |
 
 > **Les deux blocs contextuels occupent la même position, la dernière**, et ils s'excluent. C'est ce
-> qui rend la modale identique en structure dans les deux contextes : quatre blocs communs, puis un
-> cinquième qui nomme la portée de ce qu'on va détruire. Le §1.4 pose que les actions destructives
+> qui rend la modale identique en structure dans les deux contextes : trois blocs communs, puis un
+> quatrième qui nomme la portée de ce qu'on va détruire. Le §1.4 pose que les actions destructives
 > vivent **en fin de liste défilante** ; les placer plus haut les rendrait visibles sans défiler.
 
 **Pourquoi l'adresse du compte Google est affichée.** Le cadrage §5.2 exclut la photo de profil, et
@@ -1991,11 +1911,17 @@ portée de ce qu'on va détruire.
 
 **Pourquoi la déconnexion et la suppression de compte disparaissent en partie.** Ce n'est pas une
 question d'encombrement, c'est une question d'état. Pendant une partie, un **service de premier
-plan tourne**, il capture des positions et il porte un jeton de session (§10). Se déconnecter à cet
-instant laisse un service actif avec une session morte — un état qu'il faut soit gérer par du code
-défensif, soit rendre impossible. **On le rend impossible.** La suppression de compte pose le même
-problème, en pire : elle déclenche la libération des tuiles et de la couleur (§8.2) pendant que le
-service continue d'en capturer.
+plan tourne**, il capture des positions et il porte un jeton de session (cadrage §12.1). Se
+déconnecter à cet instant tuerait la session sous un service actif, **par un geste du joueur** :
+**ce geste-là, on le rend impossible.** La suppression de compte pose le même problème, en pire :
+elle déclenche la libération des tuiles et de la couleur (cadrage §12.2) pendant que le service
+continue d'en capturer.
+
+**Une session meurt aussi de l'extérieur** — connexion sur un autre téléphone, compte supprimé
+depuis le web, expiration. Le service de capture gère ce cas de toute façon : il arrête la
+capture, et le joueur voit le bandeau de priorité 4 (§2.4) ou, app fermée, la notification de
+session perdue (§10.2). Les boutons restent pourtant retirés en partie : ils feraient de cet arrêt
+un geste ordinaire du joueur.
 
 **Ce que ça ne doit surtout pas coûter, et la condition qui l'empêche.** Une partie peut durer
 **un mois**. Retirer « Supprimer mon compte » de la modale en partie sans rien mettre à la place
@@ -2026,29 +1952,10 @@ Permissions.
 | Plusieurs manquants | Sous-titre : *« 2 autorisations manquantes »* |
 | Tap | Ouvre l'écran des réglages système de l'app (`AppSettings`), jamais une boîte de dialogue de l'app |
 
-### 8.2 Historique des parties (§8.4)
+### 8.2 Historique des parties — hors MVP
 
-Une ligne par partie terminée : durée, date de fin, **rang du joueur**, tuiles finales.
-
-```
-24 h · terminée le 9 août            2ᵉ sur 5 · 312 hex
-```
-
-Tap → détail : l'instantané figé (§8.4), pseudo / couleur / points / tuiles, **seuls les joueurs
-présents à la fin**. Un compte supprimé apparaît « Joueur supprimé » et sa pastille passe en
-`outline` neutre — sa couleur ne lui appartient plus.
-
-**États.**
-
-| État | Rendu |
-|---|---|
-| Normal | La liste, **paginée** (§12.4) |
-| **Vide** | « Aucune partie terminée pour l'instant. » + « Tes parties apparaissent ici une fois terminées. » |
-| Chargement | Trois lignes en squelette |
-| Erreur | « L'historique n'est pas arrivé. » + « Réessayer » |
-| **Partie abandonnée** | Mention « abandonnée » à la place du rang. Le détail n'affiche **aucun podium** (§4.5) |
-| Hors ligne | Liste en cache si elle a déjà été chargée, sinon état d'erreur avec « Réessayer » |
-| Désactivé | Sans objet |
+L'écran d'historique n'est pas livré au MVP : la modale Paramètres n'a pas de ligne
+« Historique ». L'instantané de fin, lui, reste écrit côté serveur (cadrage §8.4).
 
 ### 8.3 Modale « Supprimer mon compte » (§12.2)
 
@@ -2058,8 +1965,7 @@ Modale de confirmation (§2.6), `saisieRequise: true`, mot attendu « **supprime
 le lien web du bloc Informations — voir le raisonnement au §8.
 
 > **Titre** — « Supprimer ton compte ? »
-> **Corps** — « Ton compte est désactivé immédiatement et toutes tes données sont effacées sous
-> 30 jours. »
+> **Corps** — « Ton compte est effacé immédiatement. »
 > **Liste** — « Ton pseudo devient "Joueur supprimé" dans les classements. » · « Ta couleur est
 > libérée. » · « Tes hexagones redeviennent libres. » · « Ton pseudo ne sera jamais réattribué. »
 > **Champ** — « Écris **supprimer** pour confirmer »
@@ -2082,18 +1988,19 @@ pas un troisième écran de fond. Motif : à la fin de la partie, il n'y a plus 
 écrans de fond, et cela veut dire que fermer la feuille laisse le joueur exactement là où il doit
 être — devant « Créer une partie ».
 
-**Déclenchement.** À la réception de l'événement de fin (SSE si au premier plan, notification push
-sinon), l'écran Jeu se ferme et la feuille s'ouvre. Si le joueur était en arrière-plan, elle s'ouvre
-à la réouverture de l'app. **Une seule fois** : elle reste ensuite consultable dans l'historique.
+**Déclenchement.** App au premier plan : à la réception de l'événement de fin (SSE), l'écran Jeu
+se ferme et la feuille s'ouvre. App en arrière-plan ou fermée : aucune notification n'est envoyée
+(§11.1), la feuille s'ouvre à la réouverture de l'app. **Une seule fois.**
 
 **Contenu.**
 
 | Cas | Rendu |
 |---|---|
-| **Partie terminée par le timer** | Podium des 3 premiers (le premier plus haut et plus grand), puis la liste complète. La ligne du joueur est mise en avant même hors du podium |
-| **Partie abandonnée** | **Aucun podium** (§4.5). Titre « Partie abandonnée », corps « Tous les joueurs ont quitté la partie. » puis la liste, si elle n'est pas vide |
+| **Partie terminée par le timer** | La liste complète, dans l'ordre du classement, sans podium. La ligne du joueur est mise en avant |
+| **Partie abandonnée** | Titre « Partie abandonnée », corps « Tous les joueurs ont quitté la partie. » puis la liste, si elle n'est pas vide (§4.5) |
 
-Chaque ligne : pastille · pseudo · **points** en `type-display` · tuiles en `type-caption`.
+Chaque ligne : pastille · pseudo · **tuiles** en `type-display` · points en `type-caption` — les
+tuiles avant les points, comme au header (§7.1).
 Seuls les joueurs présents à la fin sont listés (§8.4). Un joueur parti n'apparaît pas — ce n'est
 pas un oubli, c'est la décision du §8.4, et le texte de pied le dit : « Les joueurs ayant quitté la
 partie n'apparaissent pas au classement. »
@@ -2103,7 +2010,7 @@ mécanisme de revanche au MVP, et proposer une action qui recrée une partie vid
 personnes serait un composant inventé.
 
 **États.** Normal : ci-dessus. Vide : partie abandonnée sans aucun joueur restant → « Cette partie
-s'est terminée sans joueur. » Chargement : squelette de podium. Erreur : « Le classement n'est pas
+s'est terminée sans joueur. » Chargement : indicateur (§13.2). Erreur : « Le classement n'est pas
 arrivé. » + « Réessayer ». Hors ligne : si l'instantané n'a pas été reçu, état d'erreur ; il est
 figé côté serveur et ne changera plus, donc un réessai réussira. Désactivé : sans objet.
 
@@ -2124,7 +2031,7 @@ d'alerte »** (§10.3).
 
 | Propriété | Valeur | Motif |
 |---|---|---|
-| Canal | `capture` — « Capture en cours » | Un canal distinct de celui des notifications de partie, pour que le joueur puisse couper l'un sans l'autre |
+| Canal | `capture` — « Capture en cours » | Un canal propre à la capture : des notifications de partie ajoutées plus tard (§11.1) auront le leur, et le joueur pourra couper l'un sans l'autre |
 | Importance | **`IMPORTANCE_LOW`** | Pas de son, pas de vibration, pas d'apparition en surimpression. Une notification qui vit des semaines et qui sonne est une désinstallation |
 | `ongoing` | vrai | Non balayable, comme l'exige un service de premier plan |
 | `showWhen` | **faux** | Un horodatage sur une notification permanente vieillit et donne l'impression d'un service mort |
@@ -2145,14 +2052,16 @@ dans un tiroir de notifications rempli.
 |---|---|---|
 | **Nominal, en mouvement** | « Arpendo » | *« 124 hex · 2 j 04 h restantes »* |
 | **Nominal, immobile** | « Arpendo » | *« 124 hex · 2 j 04 h restantes »* — identique. Le mode veille (§9.1) n'est pas un incident, il n'a rien à signaler |
-| **Connexion instable** | « Arpendo » | « Connexion instable » |
-| **Hors ligne au-delà de 5 min** | « Arpendo » | « Hors ligne : tes pas ne comptent pas. » |
-| **Serveur injoignable** | « Arpendo » | « Le serveur ne répond pas. La reprise est automatique. » |
-| **Trop rapide** | « Arpendo » | « Trop vite : tes pas ne comptent pas. » |
 | **Localisation retirée** | « Arpendo » | « Sans localisation, la capture est arrêtée. » |
+| **Session perdue** | « Arpendo » | « Session expirée : ouvre Arpendo pour reprendre. » — la capture s'arrête ; la notification **reste affichée**, devient balayable, et un tap ouvre l'app |
+| **Serveur injoignable** | « Arpendo » | « Le serveur ne répond pas. La reprise est automatique. » |
+| **Hors ligne au-delà de 5 min** | « Arpendo » | « Hors ligne : tes pas ne comptent pas. » |
+| **Trop rapide** | « Arpendo » | « Trop vite : tes pas ne comptent pas. » |
+| **Connexion instable** | « Arpendo » | « Connexion instable » |
 | **Partie terminée** | « Arpendo » | *« Partie terminée »* — puis le service s'arrête et la notification disparaît |
 
-**Les états et leur ordre de priorité sont exactement ceux du bandeau (§2.4).** Même table de
+**Les états suivent l'ordre de priorité du bandeau (§2.4)**, du plus prioritaire au moins
+prioritaire, entre les deux états nominaux et la fin de partie. Même table de
 vérité, deux rendus : bandeau au premier plan, notification en arrière-plan. C'est la même règle
 métier écrite une seule fois — une divergence entre les deux produirait deux diagnostics
 contradictoires pour un même incident.
@@ -2166,14 +2075,13 @@ notification qui se réécrit en continu réveille l'écran et vide la batterie,
 
 Depuis Android 13, afficher une notification exige une permission d'exécution. Si elle est refusée,
 **le service tourne mais sa notification n'est pas affichée**. Toute la mécanique d'alerte de §10.3
-tombe silencieusement, et les notifications push de §14.2 avec elle.
+tombe silencieusement.
 
-Traitement retenu — **quatrième niveau du modèle de permissions** (§13) :
+Traitement retenu — **quatrième niveau du modèle de permissions** (§12) :
 
 - L'autorisation est demandée **après** la localisation de base, à la première entrée en partie,
-  avec une phrase d'amorce : « Arpendo t'avertit si la capture s'arrête, et quand la partie se
-  termine. »
-- Refusée : le jeu **fonctionne intégralement**, capture comprise. Bandeau priorité 11 :
+  avec une phrase d'amorce : « Arpendo t'avertit si la capture s'arrête. »
+- Refusée : le jeu **fonctionne intégralement**, capture comprise. Bandeau priorité 12 :
   « Arpendo ne peut pas t'avertir si la capture s'arrête. » + « Réglages » · « Masquer pour cette
   partie ».
 - Pastille d'alerte permanente sur « Permissions » dans la modale Paramètres (§8.1).
@@ -2197,17 +2105,14 @@ silencieuse (§10.1).
 
 ---
 
-## 11. Notifications push et mise à jour
+## 11. Notifications de partie et mise à jour
 
-### 11.1 Notifications push (§14.2)
+### 11.1 Notifications de partie (§14.2)
 
-Trois, et trois seulement, sur un canal distinct de celui de la capture :
-
-| Événement | Titre | Texte | Tap |
-|---|---|---|---|
-| Fin imminente | « La partie se termine bientôt » | *« Plus qu'une heure. Tu es 3ᵉ avec 124 hex. »* | Écran Jeu |
-| Fin de partie | « Partie terminée » | *« Alice gagne avec 312 hex. Tu es 3ᵉ. »* | Feuille Tableau des scores |
-| Classement | — | **Fusionné avec le précédent.** Deux notifications à une seconde d'intervalle pour le même événement sont une notification de trop | — |
+**Aucune au MVP.** Rien ne s'affiche dans le volet Android hors la notification permanente du
+service de capture (§10) : ni push, ni notification locale à la fin de partie. Le joueur découvre
+la fin et son classement en ouvrant l'app (§9). **Le push doit rester ajoutable** (cadrage §14.2) :
+la notification permanente a déjà son propre canal (§10.1).
 
 **Aucune notification pour le flux d'activité** (§14.2). Le flux ne réveille jamais le téléphone et
 ne sort jamais de l'application.
@@ -2243,12 +2148,8 @@ l'inquiétude à un écran déjà bloquant.
 
 Cet écran s'affiche **avant** tout appel authentifié (§2.1).
 
-**Version recommandée — bandeau.** Priorité 12 du bandeau unique (§2.4), **aucune action** : le
-message est lui-même le lien vers le magasin, et c'est le **bandeau entier** qui est tapable. Un
-bouton « Mettre à jour » à côté de « Une nouvelle version est disponible. » dirait deux fois la
-même chose. Le bandeau **n'est pas fermable** : il reste tant que la recommandation vaut, et
-disparaît quand le joueur a mis à jour. Le rendre fermable — et la persistance par version que
-cela suppose — est **repoussé après le MVP** (cadrage §20).
+**Un seul niveau.** Le serveur ne connaît que la version minimale (cadrage §14.1) : il n'y a pas de
+version recommandée, donc pas de bandeau de mise à jour.
 
 ---
 
@@ -2261,9 +2162,9 @@ Ce document en spécifie l'interface, **quatrième niveau compris** — celui qu
 
 | Niveau | Effet sur le jeu | Interface |
 |---|---|---|
-| **Localisation de base refusée** | Carte masquée. **Création et participation bloquées.** Modale Paramètres toujours accessible | Bandeau bloquant, priorité 1 ou 2 |
-| **Base accordée, arrière-plan refusé** | **Jeu complet.** Perte de la seule reprise après redémarrage du téléphone | Bandeau non bloquant, priorité 10, masquable pour la partie · pastille permanente sur « Permissions » |
-| **Notifications refusées** *(ajout)* | **Jeu complet.** Perte du canal d'alerte et des notifications de fin | Bandeau non bloquant, priorité 11, masquable pour la partie · pastille permanente |
+| **Localisation de base refusée** | Carte masquée. **Création et participation bloquées.** Modale Paramètres toujours accessible | Bandeau bloquant, priorité 1, 2 ou 3 |
+| **Base accordée, arrière-plan refusé** | **Jeu complet.** Perte de la seule reprise après redémarrage du téléphone | Bandeau non bloquant, priorité 11, masquable pour la partie · pastille permanente sur « Permissions » |
+| **Notifications refusées** | **Jeu complet.** Perte du canal d'alerte | Bandeau non bloquant, priorité 12, masquable pour la partie · pastille permanente |
 | **Tout accordé** | — | Aucun bandeau, aucune pastille |
 
 Le message du second niveau est **« Ta progression s'arrêtera si ton téléphone redémarre »** — mot
@@ -2327,18 +2228,17 @@ Récapitulatif consolidé de tous les états vides, de chargement et d'erreur du
 
 | Où | Texte | Action |
 |---|---|---|
-| Historique des parties | « Aucune partie terminée pour l'instant. » + « Tes parties apparaissent ici une fois terminées. » | — |
 | Liste des participants | « Personne d'autre pour l'instant. » | « Inviter » |
 | Joueur sans capture | « aucune capture pour l'instant » *(§7.5, littéral)* | Ligne non tappable |
-| Modale Activité (§7.2.2) | « Rien à relever pour l'instant. Le premier bilan tombe dans 5 minutes. » | — |
+| Modale Activité (§7.2.2) | « Rien à relever pour l'instant. » | — |
 | Pile d'activité sur la carte (§7.2.1) | **Aucun texte** — la pile n'existe pas tant qu'il n'y a rien. Un état vide posé sur le jeu serait du bruit | — |
 | Couche hexagones | Aucun texte — le vide est l'état de départ normal | — |
 | Tableau des scores d'une partie abandonnée sans joueur | « Cette partie s'est terminée sans joueur. » | « Fermer » |
 
 ### 13.2 États de chargement
 
-Règle générale : **squelette pour une structure connue, indicateur pour une action déclenchée par
-le joueur.**
+Règle générale : **un seul indicateur, jamais de squelette.** Il prend la place du contenu attendu ;
+dans un bouton, il remplace le libellé.
 
 **Le délai de 600 ms ne s'applique qu'à l'attente subie.** Les deux cas ne posent pas le même
 problème :
@@ -2350,11 +2250,10 @@ problème :
 
 | Où | Forme |
 |---|---|
-| Hexagones du viewport au pan/zoom (§7.1) | **Rien.** Les données déjà chargées restent affichées, les nouvelles arrivent par-dessus. Un indicateur à chaque déplacement de carte serait insupportable |
+| Hexagones au pan/zoom (§3.3) | **Rien.** La partie est déjà chargée entière, les deltas arrivent par-dessus. Un indicateur à chaque déplacement de carte serait insupportable |
 | Entrée en partie / création | Indicateur **dans le bouton**, feuille maintenue ouverte |
 | Vérification du pseudo (§5.1) | Indicateur dans le champ, après 400 ms d'inactivité de frappe |
-| Listes (joueurs, flux, historique) | Trois lignes en squelette |
-| Page suivante d'une liste paginée | Indicateur 32 dp en pied de liste |
+| Listes (joueurs, flux) | Indicateur, à la place de la liste |
 | Démarrage de l'app | Écran d'attente (§2.1), **aucun indicateur** — le bloc de marque tient ce rôle, et le délai du client HTTP borne l'attente |
 
 ### 13.3 États d'erreur
@@ -2378,10 +2277,8 @@ invisible au lecteur qui arrive par l'autre.
 
 ### 13.4 Pagination
 
-Toutes les réponses d'API sont paginées et plafonnées (§12.4). Les trois listes concernées —
-historique, flux d'activité, et la liste des participants au-delà de 10 lignes (jamais atteint au
-MVP mais l'API le prévoit) — chargent la page suivante **à 3 lignes du bas**, jamais sur un bouton
-« Charger plus ».
+**Aucune au MVP** (cadrage §12.4) : les listes — participants, flux d'activité — arrivent
+entières, sans page suivante.
 
 ---
 
@@ -2394,15 +2291,15 @@ retrouver où une décision est spécifiée.
 |---|---|---|---|
 | 1 | Placement des boutons d'action sur l'écran Jeu | Header, bouton d'action « Partie », Recentrer conditionnel, plus la pile d'activité qui n'est pas un contrôle | §7.0, §7.2 |
 | 2 | Participants : modale ou panneau glissant | **Panneau glissant**, onglet « Joueurs » | §7.4 |
-| 3 | Flux d'activité : modale ou panneau | **Ni l'un ni l'autre** — pile permanente en bas gauche de la carte, non interactive sauf sa ligne du bas, plus une modale au tap | §7.2.1, §7.2.2 |
+| 3 | Flux d'activité : modale ou panneau | **Ni l'un ni l'autre** — pile d'une ligne en bas à gauche de la carte, tappable, plus une modale au tap | §7.2.1, §7.2.2 |
 | 4 | Dessin des motifs `pattern_id` | Recette de rendu spécifiée, **rien livré au MVP** | §15.2 |
 | 5 | Style Mapbox de base | **Mapbox Standard**, libellés désactivés, slot `bottom` | §3.2 |
 | 6 | Traitement visuel de la variation de score | Tuiles avant points · symétrie hausse/baisse · pastille de delta · bilan de retour | §7.1 |
-| 7 | Rendu de l'agrégation au dézoom | Propriétaire majoritaire, opacité pleine, seuil de 5 % | §3.3 |
+| 7 | Rendu de l'agrégation au dézoom | **Sans objet au MVP** — la partie arrive entière, sans agrégation | §3.3 |
 | 8 | Rendu de l'état « carte masquée » | Aucun widget Mapbox instancié | §12.2 |
-| 9 | Animation de capture d'un hexagone | 300 ms de couleur + pulsation de contour + haptique, **jamais sur un lot** | §3.3 |
+| 9 | Animation de capture d'un hexagone | Tuile entière colorée en 300 ms + pulsation de contour + haptique, **jamais sur un lot** | §3.3 |
 | 10 | Réapparition des écrans d'entrée en partie | **Une seule modale, la sécurité, une fois par compte.** La mention de visibilité est retirée de l'interface et portée par les documents juridiques | §6, §6.1 |
-| 11 | **Retour visuel du plafond de 50 km/h** | Bandeau réactif partagé avec le verrou de vol | §7.3 |
+| 11 | **Retour visuel du plafond de 25 km/h** | Bandeau réactif partagé avec le verrou de vol | §7.3 |
 | 12 | **Jeu d'icônes** | **Phosphor `Regular`**, 24 dp de dessin, 48 dp de cible ; trois silhouettes de sévérité non substituables | §1.8 |
 | 13 | **Le mode sombre habille-t-il la carte ?** | **Oui** — `lightPreset: night` sur le style Standard, même canal de configuration que les libellés | §1.5, §3.2, §15.2 |
 | 14 | **Comportement au clavier de l'écran Accueil** | Défilement, le bloc marque sort de l'écran, le bloc Créer ne remonte pas | §5 |
@@ -2435,7 +2332,7 @@ avant d'écrire l'écran de jeu, pas avant de valider ce document.
 |---|---|---|
 | **Slot `bottom`** et désactivation des libellés du style Standard depuis Flutter | L'insertion sous les routes est la décision §7.2 | Style personnalisé sans libellés + insertion par identifiant de calque, avec le repli déjà prévu au §7.2 |
 | **`LocationPuck3D` et la coloration du modèle** | Le marqueur doit porter la couleur du joueur. Si le modèle n'est pas teintable, il faut 10 fichiers glTF | 10 fichiers glTF, ou repli sur un puck 2D teinté — dégradation acceptable, le marqueur reste identifiable |
-| **Distinction glissement / pincement** dans les rappels de geste du `MapWidget` | Toute la machine à trois états de la caméra (§7.3) en dépend | Seuil de 24 dp sur un seul pointeur (§7.2) ; si le SDK ne donne pas le nombre de pointeurs, détection au niveau Flutter par-dessus le widget |
+| **Distinction glissement / pincement** dans les rappels de geste du `MapWidget` | Toute la machine à deux états de la caméra (§7.3) en dépend | Seuil de 24 dp sur un seul pointeur (§7.2) ; si le SDK ne donne pas le nombre de pointeurs, détection au niveau Flutter par-dessus le widget |
 | **Transitions de propriété de peinture** (`fill-color-transition`) exposées côté Flutter | L'animation de capture (§3.3) | Couche éphémère dédiée à la tuile capturée, animée depuis Dart par un `Ticker` — garanti faisable, coût : une source et une couche de plus |
 | **Motifs `fill-pattern`** | Le passage à 50 joueurs (§5.2) | Second `FillLayer` de motif au-dessus du calque de couleur, alimenté par la même source, `fill-pattern` piloté par `['get', 'pattern_id']` et 5 images monochromes à fond transparent. **Rien n'est livré au MVP** (§15.3) |
 | **`lightPreset` du style Standard** exposé côté Flutter | Le mode sombre de la carte (§1.5 règle 2, §3.2) | Le mode sombre n'habille que le chrome et la carte reste en `day` — le comportement d'origine. Dégradé, jamais bloquant |
