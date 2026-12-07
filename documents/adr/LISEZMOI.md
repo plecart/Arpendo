@@ -9,9 +9,19 @@ Chaque ADR porte son statut en tête, avec sa date.
 | Statut | Normatif | Sens |
 |---|---|---|
 | Accepté | oui | La décision vaut. |
-| Accepté sous réserve du contrat Mapbox | oui | La décision vaut. Elle suppose le client Unity et le SDK Mapbox pour Unity. La réserve tombe quand le prix du SDK est écrit et qu'un essai a tourné sur un vrai téléphone. Un repli sur Flutter + Mapbox passe l'ADR à « Remplacé ». |
+| Accepté sous réserve du contrat Mapbox | oui | La décision vaut. Elle suppose le client Unity et le SDK Mapbox pour Unity : voir « La réserve du contrat Mapbox » ci-dessous. Un repli sur Flutter + Mapbox passe l'ADR à « Remplacé ». |
 | Proposé | non | Brouillon à arrêter par le mainteneur. |
 | Remplacé par … | non | Un ADR plus récent porte la décision. |
+
+**La réserve du contrat Mapbox** tombe à deux conditions : le prix du SDK Mapbox pour Unity écrit,
+et un essai qui a tourné sur un vrai téléphone. **Au 7 décembre 2026, elle ne tient plus qu'à
+l'essai sur un vrai téléphone.** Ce jour-là, Mapbox a répondu par écrit au mainteneur : le SDK
+pour Unity relève du plan standard à l'usage, avec un palier gratuit et sans engagement minimum, et
+le projet devrait rester dans ce palier à son échelle — une dizaine de joueurs en test fermé, puis
+quelques milliers d'utilisateurs mensuels —, sans passer par le service commercial. La réponse ne
+donne pas le seuil exact du palier gratuit : elle renvoie à la page de tarification. Elle ne répond
+pas aux questions sur le jeton temporaire, la télémétrie, la lecture des conditions produit et le
+dépôt public.
 
 **Un ADR accepté ne se réécrit pas.** Un nouvel ADR le remplace, et son statut devient
 « Remplacé par » suivi du nom du nouvel ADR. Le § du cadrage qui renvoyait à l'ancien renvoie au
