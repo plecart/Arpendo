@@ -78,7 +78,7 @@ attend qu'il soit mergé. Après, le Dart reste lisible dans l'historique git.
 - **Polices** : Roboto (Apache 2.0) et Phosphor entrent comme fichiers binaires, sous la garde de
   taille de l'ADR client-01.
 - **Contradiction** : aucune nouvelle.
-  - La table par clés, une langue par table, garde l'« architecture i18n » du cadrage §3 sans
+  - La table par clés, une langue par table, tient la « table de chaînes `fr` » du cadrage §3 sans
     l'étendre.
   - La sortie de la mise à jour recommandée est déjà relevée par l'étude 04 (spec UX §11.2).
 
@@ -94,4 +94,4 @@ attend qu'il soit mergé. Après, le Dart reste lisible dans l'historique git.
   https://docs.unity.com/en-us/engine/6000.3/script-reference/unity/vectorgraphics/editor/svgimporter
   (résumé de recherche, page non lue en entier).
 - `livrables/03-da-ux.md` §3 et `04-architecture-mvp.md` §4 (studio) ;
-  `adr/backend-11-client-deux-processus.md`.
+  `backend-11-client-deux-processus.md`.

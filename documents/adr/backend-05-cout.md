@@ -5,8 +5,8 @@ le cadre de charge ont été fixés par le mainteneur.
 
 ## Contexte
 
-L'étude 04 chiffre 27,05 € HT, soit 32,46 € TTC par mois, pour dix joueurs chez Scaleway : c'est le
-tableau du cadrage §13.7. Le mainteneur a retenu le 4 décembre une VM Hetzner, avec PostgreSQL sur la
+L'étude 04 chiffre 27,05 € HT, soit 32,46 € TTC par mois, pour dix joueurs chez Scaleway : c'était le
+tableau du cadrage §13.7 jusqu'au 7 décembre 2026 (§18.11). Le mainteneur a retenu le 4 décembre une VM Hetzner, avec PostgreSQL sur la
 VM (ADR 01, ADR 03). **Le 5 décembre, il a fixé le cadre** : au plus 10 joueurs simultanés, les offres
 les moins chères possibles, et une montée de taille seulement au vu du trafic. Le compte est celui
 d'un particulier : la TVA de 20 % s'ajoute partout (§13.7).
@@ -44,7 +44,10 @@ Ce sont des ordres de grandeur, non mesurés.
    - plus de 40 lots/s en pointe, soit environ 120 joueurs simultanés au premier plan : plusieurs
      processus (ADR 01).
    
-   La facture étant bornée par la capacité, les alertes restent sur Mapbox et Sentry (§13.11).
+   La facture est bornée par la capacité provisionnée, mais pas ce qu'un jeton d'API fuité
+   provisionnerait : le jeton de la CI est en lecture et écriture (ADR 04), et un tel jeton peut
+   créer des ressources. Les alertes sont donc sur Mapbox, Sentry et le compte Hetzner : une alerte
+   de coût à 50 € puis 100 € HT, qui envoie un courriel sans plafonner la dépense (§13.11).
 
 ## Les autres options, pour mémoire
 
@@ -78,6 +81,9 @@ Paris (cdg1), 0,106 $ par CU-h chez Neon, change supposé à 1 $ ≈ 0,86 €.
 - Hetzner : https://www.hetzner.com/cloud/cost-optimized/ (CX23, CX33, CX43) et
   https://www.hetzner.com/cloud/regular-performance/ (CPX02), consultées le 4 décembre 2026 ;
   https://www.hetzner.com/storage/storage-box/ (BX11), lue en direct le 5 décembre 2026 ;
+  https://docs.hetzner.com/cloud/billing/faq (alertes de coût : « a convenience feature rather than
+  a spending limit ») et https://docs.hetzner.com/cloud/api/getting-started/generating-api-token
+  (jetons « Read » ou « Read & Write »), lues le 8 décembre 2026 ;
   https://www.hetzner.com/storage/object-storage ; https://docs.hetzner.com/cloud/billing/faq ;
   https://www.hetzner.com/pressroom/statement-price-adjustment/.
 - Scaleway : https://www.scaleway.com/en/pricing/virtual-instances/ et

@@ -62,7 +62,7 @@ en leur faveur.
 
 | Fichier | Ce qu'il contient |
 |---|---|
-| **`01-cadrage.md`** | Le produit, les règles du jeu, la sécurité, le RGPD, l'architecture technique, l'hébergement, les notifications. **19 sections, toutes closes.** Son **§19 est l'instruction de reprise**, son §18 le journal des changements |
+| **`01-cadrage.md`** | Le produit, les règles du jeu, la sécurité, le RGPD, l'architecture technique, l'hébergement, les notifications. **20 sections, toutes closes.** Son **§19 est l'instruction de reprise**, son §18 le journal des changements |
 | **`02-specification-ux.md`** | La spécification d'interface. Chaque composant avec ses six états, son ergonomie, ses textes exacts. Porte aussi les jetons de conception — espacements, typo, couleurs, mouvement — au §1 |
 | **`03-identite-visuelle.md`** | Le raisonnement derrière la direction « Relevé » : la contrainte chromatique découverte par le calcul, les validations ΔE, les ressources SVG, et **pourquoi** les deux autres directions ont été écartées. **Leurs valeurs en ont été retirées** — le projet ne contient qu'une seule palette |
 | **`04-chiffrage.md`** | Les coûts hors hébergement — Mapbox, Sentry, frais de compte — et les alertes de budget. Le coût d'hébergement renvoie à l'ADR `backend-05` |

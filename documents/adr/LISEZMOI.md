@@ -23,9 +23,11 @@ donne pas le seuil exact du palier gratuit : elle renvoie à la page de tarifica
 pas aux questions sur le jeton temporaire, la télémétrie, la lecture des conditions produit et le
 dépôt public.
 
-**Un ADR accepté ne se réécrit pas.** Un nouvel ADR le remplace, et son statut devient
-« Remplacé par » suivi du nom du nouvel ADR. Le § du cadrage qui renvoyait à l'ancien renvoie au
-nouveau.
+**Un ADR accepté ne se réécrit pas sur le fond.** Pour changer une décision, un nouvel ADR le
+remplace, et son statut devient « Remplacé par » suivi du nom du nouvel ADR. Le § du cadrage qui
+renvoyait à l'ancien renvoie au nouveau. Son statut, ses renvois et ses citations d'un autre
+document se corrigent en place, avec une ligne « **Corrigé le** JJ mois AAAA : … » qui dit ce qui
+a changé.
 
 **Un ADR se cite par le titre de sa section**, faute de § numérotés : « ADR backend-09,
 « Décision » ».
