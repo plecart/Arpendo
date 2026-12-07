@@ -416,7 +416,7 @@ d'excuse.
 
 | § | Avant | Après la passe |
 |---|---|---|
-| §2.4, priorité 6 | « Capture en pause — tes déplacements ne comptent plus » | **« Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. »** — sans nommer de cause : le bandeau vaut pour le réseau absent comme pour le serveur en panne, que le cadrage §10.3 impose de distinguer |
+| §2.4, priorité 7 | « Capture en pause — tes déplacements ne comptent plus » | **« Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. »** — sans nommer de cause : le bandeau vaut pour le réseau absent comme pour le serveur en panne, que le cadrage §10.3 impose de distinguer |
 | §7.4, modale de départ | « Tu perds tes 1 247 hexagones et tes 124 700 points. Cette action est irréversible. » | **« Tu laisses 1 247 hexagones derrière toi. Ils redeviennent libres, et tu ne les récupéreras pas. »** |
 | §13.1, flux vide | « Rien ne s'est encore passé. Le premier bilan arrive dans 5 minutes. » | **« Rien à relever pour l'instant. Le premier bilan tombe dans 5 minutes. »** |
 
@@ -593,7 +593,7 @@ document et dans `02-specification-ux.md`. Raisonnement : `documents/archive/jou
 | § | Modification |
 |---|---|
 | **§1.6** (miroir : spec §3.4.1) | L'ombrage `KHR_materials_unlit` — un aplat pur — devient **deux tons peints dans la texture**. Le contour est une **coque inversée intégrée**, avec un **liseré unique** pour les deux modes. Le bandeau bas n'est plus un aplat pur |
-| **§1.7** | La colonne « En vigueur » devient « Après la passe » : le texte du flux vide a changé depuis, et la priorité 6 du bandeau est devenue la 7 |
+| **§1.7** | La colonne « En vigueur » devient « Après la passe » : le texte du flux vide a changé depuis. Le renvoi au bandeau passe de la priorité 6 à la 7, son nouveau numéro |
 | Spec **§3.3** | Le remplissage radial du §4.1 est retiré : la tuile se colore **en entier** dès que le joueur y entre |
 | Spec **§7.4** | La transition d'élément partagé (`Hero`) du §4.1 devient un **fondu** du repère ; la cascade de 30 ms est retirée, avec le jeton `motion-stagger` (§1.6 de la spec) |
 

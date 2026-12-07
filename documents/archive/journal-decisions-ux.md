@@ -862,8 +862,8 @@ Mapbox (`LocationPuck3D`, glTF, `lightPreset`, style Standard, Flutter) restent 
 | Un seul cran de feuille, à 55 %, **pour toutes les feuilles** (§2.5) | Réponse 1.8-3 du mainteneur (7 décembre), puis, le même jour, l'avertissement de sécurité, la modale Activité et Paramètres à 55 % aussi, contenu défilant. Écarté : une hauteur fixe par feuille, Partie à 55 % et les autres à 92 % |
 | Pas de podium, un indicateur unique au lieu des squelettes (§9, §13.2) | Étude 03 §3 |
 | Tuiles avant points au tableau des scores (§9) | Réponse 1.8-2 : « tuiles avant points, partout ». Le §9 s'aligne sur la règle du §7.1 |
-| « Recentrer » remet la position **et le nord**, et apparaît aussi quand la carte est tournée (§7.0, §7.2) | Réponse 1.8-7 ; puis le mainteneur, le 7 décembre : sans cela, une carte tournée en suivi ne retrouve le nord qu'à la main, puisque la rotation à deux doigts garde le suivi (étude 02 §2) |
-| Session perdue : bandeau en priorité 4, bloquant (§2.4) ; état de notification détachée (§10.2) ; la déconnexion reste retirée en partie (§8) | ADR backend-11 et inventaire 1.4-26. Placée après les trois lignes de localisation et avant le réseau : un 401 suppose un serveur joignable, elle ne coexiste donc pas avec une coupure. Bloquante par analogie avec la ligne 3 : la capture est arrêtée. Textes de l'ADR retenus par le mainteneur le 7 décembre |
+| « Recentrer » remet la position **et le nord**, et apparaît aussi quand la carte est tournée (§7.0, §7.2) | Réponse 1.8-7 ; puis le mainteneur, le 7 décembre : sans cela, une carte tournée en suivi ne retrouve le nord qu'à la main, puisque la rotation à deux doigts garde le suivi (étude 02 §2). La caméra « verrouillée » devient « en suivi », le nom que lui donne le cadrage §7.3 (§7.2, §12.2) |
+| Session perdue : bandeau en priorité 4, avertissement, localisation accordée (§2.4) ; état de notification détachée (§10.2) ; la déconnexion reste retirée en partie (§8) | ADR backend-11 et inventaire 1.4-26. Placée après les trois lignes de localisation et avant le réseau : un 401 suppose un serveur joignable. La condition « localisation accordée » la rend exclusive des lignes 1 à 3. Avertissement et non bloquant : la carte reste visible, figée comme hors ligne — bloquant la masquerait comme pour la localisation refusée, ce que rien ne justifie ici (mainteneur, 8 décembre, après la relecture). Textes de l'ADR retenus par le mainteneur le 7 décembre |
 | Corps de la modale de suppression : « Ton compte est effacé immédiatement. » (§8.3) | M33 et ADR backend-10. Texte retenu par le mainteneur le 7 décembre |
 | Aucune notification de partie au MVP (§9, §10, §11.1, §12.1) | M31 : le push doit rester ajoutable, il n'est pas livré |
 | Partie chargée entière, sans agrégation ni pagination (§3.3, §13.2, §13.4, §14 déc. 7) | M34. Le §13.4 et la décision 7 du §14 restent numérotés, réduits à une ligne |
@@ -880,8 +880,8 @@ seconde condition de la ligne « Vitesse » ; « trois panneaux » ; mentions d'
 renvoyés hors de cette étape.
 
 **§§ répercutés :** `02-specification-ux.md` §1.6, §1.8, §2.1, §2.2, §2.4, §2.5, §3.2 (renvoi de
-priorité), §3.3, §3.4, §3.4.1, §4 (renvois de priorité), §5.2, §5.3, §6, §7.0, §7.2, §7.2.1,
-§7.2.2, §7.3, §7.4, §7.5, §8, §8.2, §8.3, §9, §10.1, §10.2, §10.3, §11, §11.1, §11.2, §12.1,
+priorité), §3.3, §3.4, §3.4.1, §4 (renvois de priorité), §5.1, §5.2, §5.3, §6, §7.0, §7.2, §7.2.1,
+§7.2.2, §7.3, §7.4, §7.5, §8, §8.2, §8.3, §9, §10.1, §10.2, §10.3, §11, §11.1, §11.2, §12.1, §12.2,
 §13.1, §13.2, §13.4, §14, §15.2 ; `03-identite-visuelle.md` §1.6, §1.7, §4.4 (entrée datée). La
 cascade vers le cadrage, le chiffrage et le glossaire est l'étape 1 de l'inventaire ; vers le PRD
 et les issues, ses étapes 4 et 5.
