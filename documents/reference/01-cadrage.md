@@ -1948,7 +1948,7 @@ capture et le périmètre du MVP. Ses décisions techniques sont devenues des AD
 | §14.2, §12.6, §4.4, §9.3 : trois notifications push, préférences par catégorie dès le MVP | **Aucune notification système au MVP**, hors celle du service de capture ; le push reste ajoutable |
 | §7.1, §12.4, §13.6, §13.8 : viewport, agrégation par cellules parentes, pagination, ETag | **La partie part entière en gzip, puis en deltas** |
 | §15 : historique des parties dans la modale Paramètres | **Hors MVP** ; l'instantané de fin reste écrit |
-| §14.1 : force update à deux niveaux | **Un seul niveau** : réponse 426, écran bloquant |
+| §14.1 : force update à deux niveaux | **Un seul niveau** : réponse 426, écran bloquant. Le report du bandeau fermable (§20) ne se rouvre qu'avec la version recommandée |
 | §3 : architecture i18n complète dès le jour 1 | **Une table de chaînes `fr`**, aucune chaîne en dur |
 | §13.10 : matrice de contrôle d'accès à produire | **Un test par route** : « non-participant → 403 », 401 sans jeton (ADR `backend-09`, `backend-12`) |
 | §13.1 : modèle en `KHR_materials_unlit`, contour par *backface hull* à +3 % | **Ombré en deux tons peints dans sa texture**, coque inversée intégrée, liseré unique |
@@ -1959,7 +1959,7 @@ capture et le périmètre du MVP. Ses décisions techniques sont devenues des AD
 Inventaire des contradictions, raisonnement et sources :
 `documents/refonte/09-inventaire-des-contradictions.md`, étape 1. Répercuté dans le chapeau, les §2,
 §3, §4.2, §4.3, §4.4, §5.1, §7.1 à §7.5, §8.4, §9.1, §9.3, §10.1, §10.2, §11.1 à §11.3, §11.5, §12.1
-à §12.6, §13.0 à §13.2, §13.6 à §13.11, §14.1, §14.2, §15 à §17 et §19, dans `04-chiffrage.md` et
+à §12.6, §13.0 à §13.2, §13.6 à §13.11, §14.1, §14.2, §15 à §17, §19 et §20, dans `04-chiffrage.md` et
 dans `UBIQUITOUS_LANGUAGE.md`.
 
 ---
@@ -2010,7 +2010,7 @@ non. Quand un sujet est repris, sa ligne part d'ici vers le § qui le spécifie.
 |---|---|---|
 | **Animation du logo pendant le chargement** — pulsation ou illumination lente du bloc de marque sur l'écran d'attente du démarrage | 4 septembre 2026 | Spec UX **§1.6** : son exception au réglage d'accessibilité est **nommée et unique**, et interdit d'en ajouter une par analogie — une pulsation perpétuelle en est une. Deux points à instruire d'abord, écrits dans l'archive UX §18.12 : le sort de l'animation sous `disableAnimations` (le bloc de marque est une surface bien plus large qu'un indicateur de 48 dp), et le sens du délai de 600 ms sur un élément **déjà affiché**. Aucun jeton ne définit période ni amplitude |
 | **Animation de transition entre les écrans** | 4 septembre 2026 | Spec UX **§1.6** : les jetons de mouvement couvrent les composants, aucun ne couvre un changement d'écran. Cas concret qui attend : **attente → Connexion**, où le bloc de marque change de place — le §2.1 le centre verticalement, le §4 et le §5 le posent en bande haute. C'est le domaine Compte qui rencontrera ce saut le premier |
-| **Bandeau de mise à jour recommandée fermable** — l'action « Fermer » de la ligne 12, et la mémoire de cette fermeture | 4 septembre 2026 | Spec UX **§2.4** (table des priorités, ligne 12) et **§11.2**, qui disent aujourd'hui « une seule action, non fermable ». Le mécanisme a été **construit puis retiré** au HITL du lot 2c de #46 : il demandait un stockage local (`shared_preferences`, un service de la couche Data) que plus rien d'autre ne réclame au MVP, et la règle de rappel — ne pas revenir pour la **même** version, revenir à la suivante — est une comparaison de **seuils**, jamais d'identifiants. Le rouvrir, c'est rouvrir les deux |
+| **Bandeau de mise à jour recommandée fermable** — l'action « Fermer » du bandeau de mise à jour recommandée, et la mémoire de cette fermeture | 4 septembre 2026 | **La version recommandée elle-même est sortie du MVP le 5 décembre 2026** (§14.1) : ce report ne se rouvre qu'avec elle, dans la spec UX (§2.4, table des priorités, et §11.2). Le mécanisme a été **construit puis retiré** au HITL du lot 2c de #46 : il demandait un stockage local (`shared_preferences`, un service de la couche Data) que plus rien d'autre ne réclame au MVP, et la règle de rappel — ne pas revenir pour la **même** version, revenir à la suivante — est une comparaison de **seuils**, jamais d'identifiants. Le rouvrir, c'est rouvrir les deux |
 
 **Pourquoi les deux animations vont ensemble.** Elles ont été reportées d'un même geste, au HITL du
 lot 2b de #46, avec ce motif : *« pour un MVP c'est très bien, ici on y ajoutera de l'animation et
