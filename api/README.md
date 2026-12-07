@@ -106,7 +106,7 @@ Le bot propose aussi les **tags voisins** — `python:3.14-slim`, `postgres:18` 
 passerait en vert. `tests/test_images.py` tient ce que le bot ne voit pas : toute image tirée porte
 une empreinte, tout `COPY --from` nomme une étape, le `FROM python` est la version d'`.python-version`,
 et les `services:` de la CI (qu'aucun écosystème ne suit) sont exactement les images tirées du
-compose, au même `image:tag`. Une PR Dependabot qui monte `python`, `postgres` ou `valkey` est donc
+compose, au même `image:tag`. Une PR Dependabot qui monte `python`, `postgres` ou `valkey` serait donc
 rouge : c'est à un humain de monter les deux côtés ensemble. Seule `uv` n'est tenue par rien —
 `uv sync --locked` rend le résultat identique quelle que soit sa version.
 

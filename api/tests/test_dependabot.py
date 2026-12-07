@@ -34,7 +34,7 @@ def _refus() -> list[tuple[str, str, dict[str, Any]]]:
     return [
         (maj["package-ecosystem"], maj["directory"], regle)
         for maj in document_yaml(DEPENDABOT)["updates"]
-        for regle in maj.get("ignore", [])
+        for regle in maj.get("ignore") or []
     ]
 
 
