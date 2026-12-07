@@ -938,7 +938,7 @@ et pour le RGPD (droit à l'effacement, art. 17).
 | **Instantanés de résultats** | **Aucune purge au MVP** |
 | **Statistiques dérivées, agrégées et anonymes** | **Indéfiniment** — aucun identifiant de compte, aucune donnée de localisation |
 | Statistiques **nominatives** (rattachées à un `account_id`) | Suivent le sort du compte : purge à la suppression |
-| Toutes données du compte | **Effacement immédiat** à la suppression de compte, sans délai de 30 jours ; survivent l'empreinte du pseudo, les journaux du serveur 30 jours et les archives WAL-G 7 jours (§12.2) |
+| Toutes données du compte | **Effacement immédiat** à la suppression de compte, sans délai de 30 jours ; survivent l'empreinte du pseudo, les journaux du serveur 30 jours et les archives WAL-G (ligne suivante, §12.2) |
 | **Archives WAL-G de la base** | **7 jours**, chiffrées (ADR `backend-03`), prolongés par les instantanés automatiques de la Storage Box, qui les doublent : leur cadence reste à fixer, et la durée totale avec elle. Elles contiennent les traces brutes et les données d'un compte supprimé jusqu'à leur expiration |
 
 **Les statistiques n'ont pas besoin des traces GPS brutes.** Les événements de capture contiennent
@@ -1934,7 +1934,7 @@ capture et le périmètre du MVP. Ses décisions techniques sont devenues des AD
 | §13.11, chiffrage §5 : alerte globale du compte Scaleway à 50 puis 100 € HT | **Alerte de coût du compte Hetzner**, aux mêmes seuils : un courriel, pas un plafond, contre ce qu'un jeton d'API fuité provisionnerait (ADR `backend-05`) |
 | §12.1 : rotation du jeton de rafraîchissement et détection de réutilisation | **Pas de rotation au MVP** : 90 jours glissants, révocable, une session par compte (ADR `backend-09`) |
 | §12.1, §12.3 : tables `user` et `user_id` ; Apple ajouté par une ligne de configuration | **`account` et `account_id`** ; Apple passe par une migration d'une ligne qui élargit `CHECK (provider IN ('google'))` (ADR `backend-10`) |
-| §12.2, §12.3 : soft-delete, compte désactivé, purge complète à 30 jours | **Effacement immédiat** du pseudo, du `sub` et des jetons ; captures gardées anonymes, hexagones libérés ; survivent l'empreinte du pseudo, les journaux du serveur 30 jours et les archives WAL-G 7 jours (ADR `backend-10`) |
+| §12.2, §12.3 : soft-delete, compte désactivé, purge complète à 30 jours | **Effacement immédiat** du pseudo, du `sub` et des jetons ; captures gardées anonymes, hexagones libérés ; survivent l'empreinte du pseudo, les journaux du serveur 30 jours et les archives WAL-G, 7 jours prolongés par les instantanés de la Storage Box (ADR `backend-10`, §12.3) |
 | §12.3, §8.4 : événements de capture et instantanés purgés à 12 mois | **Aucune purge à 12 mois au MVP** : le classement se recalcule depuis le journal |
 | §13.7 : « absence de surface web classique » | **Une page de suppression de compte connectée à Google**, sous `arpendo.fr`, qui appelle l'`api` par deux chemins relayés, sans CORS (ADR `backend-06`, `backend-10`) |
 | §4.2 : verrou de vol par joueur, paliers 1, 2 et 5 min | **Verrou par victime** : 3 min pour une partie de 4 h au plus, 5 min au-delà ; une date par couple voleur-victime |
