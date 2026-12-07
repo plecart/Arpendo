@@ -60,6 +60,11 @@ Réponse écrite de Mapbox, rapportée par le mainteneur à la session lead le m
 - Les questions 3 à 6 — jeton temporaire, télémétrie, conditions produit, dépôt public — n'ont pas
   reçu de réponse.
 
+Le 8 décembre 2026, le mainteneur a tranché : cette réponse fait foi, et la condition « prix
+écrit » de la réserve Mapbox est remplie, bien que le seuil du palier ne soit pas chiffré
+(`documents/adr/LISEZMOI.md`). Le critère « Ce qu'il faut obtenir », ci-dessus, est donc levé par
+sa décision.
+
 ## À relancer
 
 - Les questions 3 à 6, restées sans réponse.
