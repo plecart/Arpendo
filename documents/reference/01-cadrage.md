@@ -824,7 +824,7 @@ l'entrée du flux ; **le client calcule la bande localement**, avec sa propre po
 - Fin de partie
 
 > **Hors MVP.** Les scénarios suivants — progression, confrontation, performance — attendent
-> l'étude des entrées du flux et du seuil du « rythme exceptionnel ».
+> l'étude des entrées du flux et du seuil du « rythme exceptionnel » (registre des reports, §20).
 
 **Progression — le cœur du flux**
 
@@ -1609,8 +1609,9 @@ Justification : une notification « Bob passe en tête » sur une partie d'un mo
 nombre de bascules, est le chemin le plus court vers la désinstallation. Le flux se consulte,
 il ne se subit pas.
 
-> **Post-MVP identifié :** le push — fin de partie, classement, et **réengagement** pour inciter à
-> rouvrir l'app. Ses **préférences de notification par catégorie** viendront avec lui (§12.6) :
+> **Post-MVP identifié** (registre des reports, §20) **:** le push — fin de partie, classement, et
+> **réengagement** pour inciter à rouvrir l'app. Ses **préférences de notification par catégorie**
+> viendront avec lui (§12.6) :
 > sans elles, ajouter le réengagement rendrait impossible de le désactiver sans couper aussi les
 > notifications de fin de partie — motif de désinstallation classique.
 
@@ -2012,6 +2013,8 @@ non. Quand un sujet est repris, sa ligne part d'ici vers le § qui le spécifie.
 | **Animation du logo pendant le chargement** — pulsation ou illumination lente du bloc de marque sur l'écran d'attente du démarrage | 4 septembre 2026 | Spec UX **§1.6** : son exception au réglage d'accessibilité est **nommée et unique**, et interdit d'en ajouter une par analogie — une pulsation perpétuelle en est une. Deux points à instruire d'abord, écrits dans l'archive UX §18.12 : le sort de l'animation sous `disableAnimations` (le bloc de marque est une surface bien plus large qu'un indicateur de 48 dp), et le sens du délai de 600 ms sur un élément **déjà affiché**. Aucun jeton ne définit période ni amplitude |
 | **Animation de transition entre les écrans** | 4 septembre 2026 | Spec UX **§1.6** : les jetons de mouvement couvrent les composants, aucun ne couvre un changement d'écran. Cas concret qui attend : **attente → Connexion**, où le bloc de marque change de place — le §2.1 le centre verticalement, le §4 et le §5 le posent en bande haute. C'est le domaine Compte qui rencontrera ce saut le premier |
 | **Bandeau de mise à jour recommandée fermable** — l'action « Fermer » du bandeau de mise à jour recommandée, et la mémoire de cette fermeture | 4 septembre 2026 | **La version recommandée elle-même est sortie du MVP le 5 décembre 2026** (§14.1) : ce report ne se rouvre qu'avec elle, dans la spec UX (§2.4, table des priorités, et §11.2). Le mécanisme a été **construit puis retiré** au HITL du lot 2c de #46 : il demandait un stockage local (`shared_preferences`, un service de la couche Data) que plus rien d'autre ne réclame au MVP, et la règle de rappel — ne pas revenir pour la **même** version, revenir à la suivante — est une comparaison de **seuils**, jamais d'identifiants. Le rouvrir, c'est rouvrir les deux |
+| **Notifications push** — fin de partie imminente, fin de partie et classement, puis réengagement, avec leurs préférences par catégorie | 5 décembre 2026 | Cadrage **§14.2** et **§12.6** : le MVP n'envoie aucune notification système, **à condition que le push reste ajoutable**. Le rouvrir, c'est ajouter le jeton d'appareil, sa table de préférences par catégorie (comme `auth_identity` pour les fournisseurs) et un service d'envoi : FCM est sorti avec Valkey (ADR `backend-01`) |
+| **Entrées du flux d'activité au-delà de la structure** — bilan périodique, paliers de territoire, changement de tête, vols agrégés, rythme exceptionnel, et la bande de distance avec son centre de gravité | 5 décembre 2026 | Cadrage **§11.2**, **§11.3** et **§11.5**, où chacune est décrite et marquée « hors MVP ». Elles attendent l'étude de leurs textes et du seuil du « rythme exceptionnel » (chantier 6 bis du registre de la refonte) |
 
 **Pourquoi les deux animations vont ensemble.** Elles ont été reportées d'un même geste, au HITL du
 lot 2b de #46, avec ce motif : *« pour un MVP c'est très bien, ici on y ajoutera de l'animation et
