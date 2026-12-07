@@ -3,9 +3,6 @@
 **Statut : Accepté** le 7 décembre 2026 · proposé les 4 et 5 décembre 2026 · chantier 4 bis · voie T pour le calcul. Le fournisseur et
 le cadre de charge ont été fixés par le mainteneur.
 
-**Corrigé le** 8 décembre 2026, au versement : décision 2 (alerte de coût du compte Hetzner, écart
-P-06 de l'inventaire des contradictions) et « Conséquences » (réponse de Mapbox du 7 décembre).
-
 ## Contexte
 
 L'étude 04 chiffre 27,05 € HT, soit 32,46 € TTC par mois, pour dix joueurs chez Scaleway : c'était le

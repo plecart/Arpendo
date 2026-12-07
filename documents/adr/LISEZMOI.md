@@ -14,21 +14,24 @@ Chaque ADR porte son statut en tête, avec sa date.
 | Remplacé par … | non | Un ADR plus récent porte la décision. |
 
 **La réserve du contrat Mapbox** tombe à deux conditions : le prix du SDK Mapbox pour Unity écrit,
-et un essai qui a tourné sur un vrai téléphone. **Au 7 décembre 2026, elle ne tient plus qu'à
-l'essai sur un vrai téléphone.** Ce jour-là, Mapbox a répondu par écrit au mainteneur
+et un essai qui a tourné sur un vrai téléphone. **L'essai sur un vrai téléphone reste à faire.**
+Le 7 décembre 2026, Mapbox a répondu par écrit au mainteneur
 (`documents/refonte/questions-mapbox.md`, « Réponse reçue le 7 décembre 2026 ») : le SDK
 pour Unity relève du plan standard à l'usage, avec un palier gratuit et sans engagement minimum, et
 le projet devrait rester dans ce palier à son échelle — une dizaine de joueurs en test fermé, puis
 quelques milliers d'utilisateurs mensuels —, sans passer par le service commercial. La réponse ne
 donne pas le seuil exact du palier gratuit : elle renvoie à la page de tarification. Elle ne répond
 pas aux questions sur le jeton temporaire, la télémétrie, la lecture des conditions produit et le
-dépôt public.
+dépôt public. Que cette réponse remplisse la condition « prix écrit », sans seuil chiffré, est
+soumis au mainteneur.
 
 **Un ADR accepté ne se réécrit pas sur le fond.** Pour changer une décision, un nouvel ADR le
 remplace, et son statut devient « Remplacé par » suivi du nom du nouvel ADR. Le § du cadrage qui
 renvoyait à l'ancien renvoie au nouveau. Son statut, ses renvois et ses citations d'un autre
 document se corrigent en place, avec une ligne « **Corrigé le** JJ mois AAAA : … » qui dit ce qui
 a changé. Les notes « Amendé le … » sont antérieures à l'acceptation : elles datent de la rédaction.
+Les corrections faites au versement des vingt premiers, avant le merge de la PR #146, n'ont pas de
+ligne propre : l'inventaire des contradictions et cette PR les tracent.
 
 **Un ADR se cite par le titre de sa section**, faute de § numérotés : « ADR backend-09,
 « Décision » ».
