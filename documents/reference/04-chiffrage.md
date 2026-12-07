@@ -5,7 +5,7 @@
 > **Ce document ne contient que ce que le projet va payer.** Le coût d'hébergement — la VM, la
 > sauvegarde de la base, les domaines et la montée de taille — est décidé et calculé dans l'ADR
 > `backend-05`, aux tarifs relevés à la source les 4 et 5 décembre 2026 : ce document y renvoie
-> sans le recopier.
+> sans en recopier le détail.
 >
 > **Les autres tarifs ont été relevés à la source le 10 août 2026.** Les postes marqués ⛔ n'ont
 > pas pu être vérifiés et ne sont pas chiffrés.
@@ -63,7 +63,7 @@ Chaque dépense future est attachée à un **événement observable**, jamais à
 
 ## 3. Trajectoire de coût
 
-Le coût à 10, 50 et 500 joueurs est projeté dans l'ADR `backend-05` (« Les autres options, pour
+Le coût d'hébergement à 10, 50 et 500 joueurs est projeté dans l'ADR `backend-05` (« Les autres options, pour
 mémoire ») : **environ 12,9 € TTC par mois à 10 comme à 50 joueurs, environ 25 € TTC à 500**
 (CX43). Ce sont des projections : le cadre fixé compte 10 joueurs simultanés au plus, et la taille
 ne monte que sur un signal observé (§2). **C'est une estimation d'ingénierie, pas une donnée
@@ -114,11 +114,12 @@ Classées par dégât maximal possible, pas par coût nominal.
 | **2** | **Sentry** | Filtrage entrant et échantillonnage configurés **dès le jour 1**, en même temps que le scrubbing PII (§13.10). 5 000 erreurs se consomment en heures si une exception boucle en arrière-plan |
 | **3** | **CDN / WAF de bordure** *(une fois activé)* | Alerte à fixer avec l'offre choisie, à la publication publique |
 | **4** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit. La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`) |
+| **5** | Compte Hetzner | Alerte de coût à 50 € puis 100 € HT, posée dans la console (« Usage ») : un courriel, pas un plafond. Filet contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue (ADR `backend-05`) |
 
-> **Ce qui n'a pas besoin d'alerte :** la VM, base comprise, et la Storage Box sont facturées à la
-> **capacité provisionnée**. Leur facture est prévisible au centime et ne peut pas déraper toute
-> seule — les alertes restent sur Mapbox et Sentry (ADR `backend-05`). N'alerter que là où la
-> facture peut surprendre — sinon on s'habitue à les ignorer.
+> **Ce qui n'a pas besoin d'alerte propre :** la VM, base comprise, et la Storage Box sont
+> facturées à la **capacité provisionnée**. Leur facture est prévisible au centime et ne peut pas
+> déraper toute seule. N'alerter que là où la facture peut surprendre — sinon on s'habitue à les
+> ignorer.
 
 ---
 

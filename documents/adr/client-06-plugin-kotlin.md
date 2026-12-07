@@ -108,7 +108,7 @@
   https://docs.unity.com/en-us/engine/6000.3/manual/android/… (« Gradle version compatibility »),
   relevé dans la fiche `chantier-8-sources-unity-cli-tests.md`.
 - Android, Kotlin intégré : https://developer.android.com/build/migrate-to-built-in-kotlin.
-- `adr/backend-11-client-deux-processus.md` ; `livrables/04-architecture-mvp.md` §1 et question 5
+- `backend-11-client-deux-processus.md` ; `livrables/04-architecture-mvp.md` §1 et question 5
   (studio).
 - Les pages Unity sur les `.androidlib` et les `.aar` n'ont été lues qu'en extraits de recherche :
   le comportement « un seul `.meta` » vient de l'essai 2, pas de la doc.

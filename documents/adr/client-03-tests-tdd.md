@@ -105,4 +105,4 @@
   `versionDefines`) : documentation 6000.3, section « Assembly definitions ».
 - CoreCLR : fils de l'équipe Unity sur discussions.unity.com du 6 mars et du 16 juin 2026 ; le
   plus récent vise Unity 7.0. Aucun effet sur 6000.3.
-- `adr/backend-02-langage.md`, « Conséquences ».
+- `backend-02-langage.md`, « Conséquences ».

@@ -134,6 +134,6 @@ par défaut. Le pseudo en clavier texte. Le code en clavier adapté, sans autoco
 - Issue Tracker : UUM-65849, UUM-137164, UUM-74675, UUM-65569 (issuetracker.unity.com, secondaire).
 - `AccessibilityRole.TextField` et `AccessibilityNode.invoked`, référence 6000.3.
 - `livrables/03-da-ux.md` §3 et `04-architecture-mvp.md`, décision 1 et question 3 (studio) ;
-  `adr/backend-11-client-deux-processus.md`.
+  `backend-11-client-deux-processus.md`.
 - Méthode : les pages ont été lues par un outil qui en rend un résumé ; les citations sont
   rapportées, pas relues mot à mot.

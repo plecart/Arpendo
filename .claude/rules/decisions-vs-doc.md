@@ -59,7 +59,8 @@ Es-tu sûr du changement ?
    document gagne, la décision gagne) est présentable, c'est le signe que la branche adverse a été
    résumée, pas explorée.
 2. **La décision gagne** — le document est **amendé maintenant**, à l'endroit que fixe la colonne
-   « Où s'inscrit un amendement » de la table — pour un ADR, un nouvel ADR qui le remplace —, par
+   « Où s'inscrit un amendement » de la table — pour la décision d'un ADR, un nouvel ADR qui le
+   remplace —, par
    la session de dialogue qui a décidé (session PR ; `triage`, `interroge-moi` ou `vers-issues` hors cycle ; lead d'une vague,
    coordinatrice d'une issue en lots coordonnés — `CLAUDE.md`, « Orchestration »), seule à lancer
    `/contradiction` (qui propage aux rangs inférieurs et aux issues) ; les sous-agents remontent

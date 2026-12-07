@@ -128,8 +128,9 @@ Un joueur absent n'a **aucune protection** — sinon la meilleure stratégie du 
 
 **Verrou par victime (et non par tuile) :** un joueur ne vole la même victime qu'une fois par
 période de recharge, mais il peut voler les autres entre-temps. Ce choix rend la traque
-**perdante** : un chasseur qui suit un marcheur lui prend 48 tuiles d'écart par heure avec un verrou
-de 1 min, mais en perd 8 à 3 min et 24 à 5 min. Suivre une seule personne ne rapporte plus.
+**perdante** au-delà de 2,5 min : un chasseur qui suit un marcheur gagne sur lui avec un verrou de
+1 min, mais perd 8 tuiles d'écart par heure à 3 min et 24 à 5 min. Suivre une seule personne ne
+rapporte plus.
 
 | Durée de partie | Verrou de vol | Vols max théoriques sur une même victime |
 |---|---|---|
@@ -920,7 +921,9 @@ et pour le RGPD (droit à l'effacement, art. 17).
 3. Hexagones neutralisés : ils redeviennent libres
 4. Pseudo, identifiant Google (`sub`) et jetons de session **effacés aussitôt** ; les captures
    restent au journal, anonymes, pour que les scores des autres restent justes
-5. **Purge à 30 jours du reste seulement** (journaux du serveur), par script documenté
+5. **Ce qui survit** : l'empreinte du pseudo, sans texte ni compte, qui empêche de le reprendre
+   (§5.1) ; les journaux du serveur, purgés à 30 jours par script documenté ; les archives WAL-G
+   de la base, gardées 7 jours (ADR `backend-03`). L'identifiant du compte n'y renvoie plus à rien
 
 > **Application directe de DRY :** la neutralisation des hexagones est **exactement le même code**
 > que le départ définitif (§4.4). Une seule fonction, deux appelants.
@@ -934,7 +937,8 @@ et pour le RGPD (droit à l'effacement, art. 17).
 | **Instantanés de résultats** | **Aucune purge au MVP** |
 | **Statistiques dérivées, agrégées et anonymes** | **Indéfiniment** — aucun identifiant de compte, aucune donnée de localisation |
 | Statistiques **nominatives** (rattachées à un `account_id`) | Suivent le sort du compte : purge à la suppression |
-| Toutes données du compte | **Effacement immédiat** à la suppression de compte, sans délai de 30 jours ; journaux du serveur purgés à 30 jours (§12.2) |
+| Toutes données du compte | **Effacement immédiat** à la suppression de compte, sans délai de 30 jours ; survivent l'empreinte du pseudo, les journaux du serveur 30 jours et les archives WAL-G 7 jours (§12.2) |
+| **Archives WAL-G de la base** | **7 jours**, chiffrées (ADR `backend-03`). Elles contiennent les traces brutes et les données d'un compte supprimé jusqu'à leur expiration |
 
 **Les statistiques n'ont pas besoin des traces GPS brutes.** Les événements de capture contiennent
 tuile, joueur et horodatage — soit tout ce qu'il faut pour calculer distance parcourue, rythme,
@@ -1520,7 +1524,7 @@ moins de 8 h/semaine.
 | **Dépendances** | Dependabot ou Renovate, fichiers de verrouillage commités. Une bibliothèque de géolocalisation abandonnée est un risque réel (cf. Tracelet) |
 | **Secrets** | Jamais dans le dépôt. Secrets GitHub Actions, rotation documentée (§13.10) |
 | **Supervision de disponibilité** | **Sentry ne voit que les erreurs applicatives, pas une machine morte.** Le moniteur d'uptime inclus dans le plan Developer doit être branché **dès le premier jour** |
-| **Garde-fous de coût** | Alertes sur Mapbox et Sentry ; la facture de l'hébergement est bornée par sa capacité (ADR `backend-05`). Une facture surprise à 800 € tue le projet |
+| **Garde-fous de coût** | Alertes sur Mapbox, Sentry et le compte Hetzner (ADR `backend-05`). Une facture surprise à 800 € tue le projet |
 | **Test de charge** | Avant toute montée en charge, pour vérifier que l'envoi de la partie entière, puis en deltas, tient |
 
 **Postes à plafonner par alerte, classés par dégât maximal possible :**
@@ -1530,8 +1534,9 @@ moins de 8 h/semaine.
 | **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé (seuil 25 000 MAU) + surveillance du ratio MAU/joueurs |
 | **2** | **Sentry** | 5 000 erreurs/mois consommables en heures si une exception boucle | Filtrage entrant + échantillonnage dès le jour 1 |
 | **3** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit | La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`) |
+| 4 | Alerte globale du compte Hetzner | Filet de dernier recours, contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue | Alerte de coût à 50 € puis 100 € HT : un courriel, pas un plafond (ADR `backend-05`) |
 
-> **Ce qui n'a pas besoin d'alerte :** la VM, base comprise, est facturée à la **capacité
+> **Ce qui n'a pas besoin d'alerte propre :** la VM, base comprise, est facturée à la **capacité
 > provisionnée**. Sa facture est prévisible au centime et ne peut pas déraper toute seule.
 > Ne mettre des alertes que là où la facture peut surprendre — sinon on s'habitue à les ignorer.
 ### 13.12 Documents juridiques
@@ -1918,16 +1923,17 @@ capture et le périmètre du MVP. Ses décisions techniques sont devenues des AD
 
 | Ancienne décision | Nouvelle décision |
 |---|---|
-| §13.7 : un serveur Scaleway, plus PostgreSQL managé sur réseau privé | **Une VM Hetzner CX23 à Nuremberg**, `docker compose`, base comprise : `caddy` seul exposé, `postgres` sans port publié. Le §13.7 renvoie aux ADR `backend-01` à `backend-06` |
+| §13.7 : un serveur Scaleway, plus PostgreSQL managé sur réseau privé | **Une VM Hetzner CX23 à Nuremberg**, `docker compose`, base comprise : `caddy` seul exposé, `postgres` sans port publié. Le §13.7 renvoie aux ADR `backend-01` et `backend-03` à `backend-06` |
+| §13.6 : « Choisir h3-pg = s'imposer un PostgreSQL auto-hébergé … Inacceptable à moins de 8 h/semaine » | **PostgreSQL tourne sur la VM**, à la charge du mainteneur ; le calcul de H3 dans le backend est gardé, parce qu'il est portable (ADR `backend-03`) |
 | §13.7, §13.11, §16 : PITR du service managé, snapshot de la VM, serveur jetable | **WAL-G vers une Storage Box BX11**, restauration à la minute sur 7 jours. Aucune sauvegarde de la VM, qui n'est plus jetable : elle se reconstruit par script, puis la base par WAL-G (ADR `backend-03`, `backend-05`) |
 | §13.0, §13.8, §13.10 : Valkey, bus obligatoire entre `worker` et `api`, authentifié | **Valkey sort.** L'`api`, processus unique, diffuse depuis sa mémoire et apprend les événements du `worker` par `LISTEN/NOTIFY` (ADR `backend-01`) |
 | §13.10 : port 22 restreint aux IP du porteur et de la CI ; `.env` déposé par la CI | **443 seul ouvert** ; la CI ouvre le 22 le temps d'un déploiement et ne détient que trois choses (ADR `backend-04`) |
 | §13.7, §13.11 : préproduction sur la même instance ; §13.10 : Strix sur la préproduction | **Ni préproduction ni Strix au MVP.** Une migration se répète sur la dernière sauvegarde (ADR `backend-03`, `backend-04`) |
-| Chapeau, §13.7, §16 : 27,05 € HT / 32,46 € TTC ; échelle DEV1 et DB-DEV ; déclencheurs Scaleway | **10,72 € HT, environ 12,9 € TTC**, pour 10 joueurs simultanés au plus ; la taille ne monte que sur signal observé (ADR `backend-05`) |
-| §13.11 : alertes sur l'hébergement, alerte globale de compte à 50 puis 100 € HT | **Alertes sur Mapbox et Sentry seulement** : la facture de l'hébergement est bornée par sa capacité (ADR `backend-05`) |
+| Chapeau : 25,82 € HT ; §13.7 : 27,05 € HT / 32,46 € TTC ; §16 : ~27 € HT ; échelle DEV1 et DB-DEV ; déclencheurs Scaleway | **10,72 € HT, environ 12,9 € TTC**, pour 10 joueurs simultanés au plus ; la taille ne monte que sur signal observé (ADR `backend-05`) |
+| §13.11, chiffrage §5 : alerte globale du compte Scaleway à 50 puis 100 € HT | **Alerte de coût du compte Hetzner**, aux mêmes seuils : un courriel, pas un plafond, contre ce qu'un jeton d'API fuité provisionnerait (ADR `backend-05`) |
 | §12.1 : rotation du jeton de rafraîchissement et détection de réutilisation | **Pas de rotation au MVP** : 90 jours glissants, révocable, une session par compte (ADR `backend-09`) |
 | §12.1, §12.3 : tables `user` et `user_id` ; Apple ajouté par une ligne de configuration | **`account` et `account_id`** ; Apple passe par une migration d'une ligne qui élargit `CHECK (provider IN ('google'))` (ADR `backend-10`) |
-| §12.2, §12.3 : soft-delete, compte désactivé, purge complète à 30 jours | **Effacement immédiat** du pseudo, du `sub` et des jetons ; captures gardées anonymes, hexagones libérés ; purge à 30 jours des seuls journaux du serveur (ADR `backend-10`) |
+| §12.2, §12.3 : soft-delete, compte désactivé, purge complète à 30 jours | **Effacement immédiat** du pseudo, du `sub` et des jetons ; captures gardées anonymes, hexagones libérés ; survivent l'empreinte du pseudo, les journaux du serveur 30 jours et les archives WAL-G 7 jours (ADR `backend-10`) |
 | §12.3, §8.4 : événements de capture et instantanés purgés à 12 mois | **Aucune purge à 12 mois au MVP** : le classement se recalcule depuis le journal |
 | §13.7 : « absence de surface web classique » | **Une page de suppression de compte connectée à Google**, sous `arpendo.fr`, qui appelle l'`api` par deux chemins relayés, sans CORS (ADR `backend-06`, `backend-10`) |
 | §4.2 : verrou de vol par joueur, paliers 1, 2 et 5 min | **Verrou par victime** : 3 min pour une partie de 4 h au plus, 5 min au-delà ; une date par couple voleur-victime |

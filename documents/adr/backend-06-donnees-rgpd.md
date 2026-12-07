@@ -44,9 +44,8 @@ Sentry (erreurs). La région de stockage de Sentry n'a pas été vérifiée.
      joueur s'y connecte avec Google, ce qui prouve qu'il possède le compte. La demande part à
      l'`api` par deux chemins que le site `arpendo.fr` relaie, sans CORS. Le détail est dans
      l'ADR backend-10.
-   - Le texte suit le §12.3 et le §13.12, clause sur la visibilité des zones comprise. Une
-     exception : le compte est effacé aussitôt à sa suppression, sans délai de 30 jours (étude 04,
-     décision 5).
+   - Le texte suit le §12.3 et le §13.12, clause sur la visibilité des zones comprise : le compte
+     y est effacé aussitôt à sa suppression, sans délai de 30 jours (étude 04, décision 5).
 
    > **Amendé le 5 décembre 2026**, après l'ADR backend-10. La page « décrivait le chemin » de la
    > suppression dans l'app. Or Google Play exige que l'utilisateur puisse y **demander** la
@@ -57,11 +56,12 @@ Sentry (erreurs). La région de stockage de Sentry n'a pas été vérifiée.
 ## Conséquences
 
 - **La politique de confidentialité et le registre** nomment Hetzner (hébergement, base et
-  sauvegardes, en Allemagne), Google, Mapbox et Sentry. Ils donnent les durées du §12.3, sauf
-  pour le compte, effacé aussitôt, et l'empreinte du pseudo, gardée après la suppression
-  (ADR backend-10).
+  sauvegardes, en Allemagne), Google, Mapbox et Sentry. Ils donnent les durées du §12.3, compte
+  effacé aussitôt et empreinte du pseudo gardée après la suppression compris (ADR backend-10).
 - **Les archives WAL et les sauvegardes contiennent des données personnelles.** Elles sont chiffrées
-  côté client (ADR 03), et leur rétention de 7 jours reste sous toutes les durées du §12.3.
+  côté client (ADR 03). Leur rétention de 7 jours dépasse celle des traces brutes (72 h) et
+  l'effacement immédiat d'un compte : le §12.3 la donne, et la politique de confidentialité avec
+  lui.
 - **Les pages ont la disponibilité de la VM.** Google les consulte à la revue : une panne de quelques
   minutes est sans conséquence.
 
