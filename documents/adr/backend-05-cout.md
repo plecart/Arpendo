@@ -3,6 +3,9 @@
 **Statut : Accepté** le 7 décembre 2026 · proposé les 4 et 5 décembre 2026 · chantier 4 bis · voie T pour le calcul. Le fournisseur et
 le cadre de charge ont été fixés par le mainteneur.
 
+**Corrigé le** 8 décembre 2026, au versement : décision 2 (alerte de coût du compte Hetzner, écart
+P-06 de l'inventaire des contradictions) et « Conséquences » (réponse de Mapbox du 7 décembre).
+
 ## Contexte
 
 L'étude 04 chiffre 27,05 € HT, soit 32,46 € TTC par mois, pour dix joueurs chez Scaleway : c'était le
@@ -74,15 +77,17 @@ Paris (cdg1), 0,106 $ par CU-h chez Neon, change supposé à 1 $ ≈ 0,86 €.
 - Les pages produits de Hetzner affichaient « currently unavailable » sans session : la disponibilité
   de CX23 à Nuremberg se vérifie dans la console (ADR 01).
 - Hors de ce budget : un CDN ou un WAF de bordure à la publication publique (le §13.7 prévoyait celui
-  de Scaleway, à revoir), Mapbox (sur devis, étude 04 §3), Sentry (gratuit).
+  de Scaleway, à revoir), Mapbox, Sentry (gratuit). Mapbox était « sur devis » pour l'étude 04 §3 ;
+  sa réponse écrite du 7 décembre range le SDK pour Unity au plan standard à l'usage, avec un palier
+  gratuit, sans en donner le seuil (`documents/refonte/questions-mapbox.md`).
 
 ## Sources
 
 - Hetzner : https://www.hetzner.com/cloud/cost-optimized/ (CX23, CX33, CX43) et
   https://www.hetzner.com/cloud/regular-performance/ (CPX02), consultées le 4 décembre 2026 ;
   https://www.hetzner.com/storage/storage-box/ (BX11), lue en direct le 5 décembre 2026 ;
-  https://docs.hetzner.com/cloud/billing/faq (alertes de coût : « a convenience feature rather than
-  a spending limit ») et https://docs.hetzner.com/cloud/api/getting-started/generating-api-token
+  https://docs.hetzner.com/cloud/billing/faq (alertes de coût, posées dans le menu « Usage » de la
+  console : « a convenience feature rather than a spending limit ») et https://docs.hetzner.com/cloud/api/getting-started/generating-api-token
   (jetons « Read » ou « Read & Write »), lues le 8 décembre 2026 ;
   https://www.hetzner.com/storage/object-storage ; https://docs.hetzner.com/cloud/billing/faq ;
   https://www.hetzner.com/pressroom/statement-price-adjustment/.

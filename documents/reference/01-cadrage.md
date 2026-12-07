@@ -923,7 +923,8 @@ et pour le RGPD (droit à l'effacement, art. 17).
    restent au journal, anonymes, pour que les scores des autres restent justes
 5. **Ce qui survit** : l'empreinte du pseudo, sans texte ni compte, qui empêche de le reprendre
    (§5.1) ; les journaux du serveur, purgés à 30 jours par script documenté ; les archives WAL-G
-   de la base, gardées 7 jours (ADR `backend-03`). L'identifiant du compte n'y renvoie plus à rien
+   de la base, gardées 7 jours, et les instantanés de la Storage Box qui les doublent (ADR
+   `backend-03`, §12.3). L'identifiant du compte n'y renvoie plus à rien
 
 > **Application directe de DRY :** la neutralisation des hexagones est **exactement le même code**
 > que le départ définitif (§4.4). Une seule fonction, deux appelants.
@@ -938,7 +939,7 @@ et pour le RGPD (droit à l'effacement, art. 17).
 | **Statistiques dérivées, agrégées et anonymes** | **Indéfiniment** — aucun identifiant de compte, aucune donnée de localisation |
 | Statistiques **nominatives** (rattachées à un `account_id`) | Suivent le sort du compte : purge à la suppression |
 | Toutes données du compte | **Effacement immédiat** à la suppression de compte, sans délai de 30 jours ; survivent l'empreinte du pseudo, les journaux du serveur 30 jours et les archives WAL-G 7 jours (§12.2) |
-| **Archives WAL-G de la base** | **7 jours**, chiffrées (ADR `backend-03`). Elles contiennent les traces brutes et les données d'un compte supprimé jusqu'à leur expiration |
+| **Archives WAL-G de la base** | **7 jours**, chiffrées (ADR `backend-03`), prolongés par les instantanés automatiques de la Storage Box, qui les doublent : leur cadence reste à fixer, et la durée totale avec elle. Elles contiennent les traces brutes et les données d'un compte supprimé jusqu'à leur expiration |
 
 **Les statistiques n'ont pas besoin des traces GPS brutes.** Les événements de capture contiennent
 tuile, joueur et horodatage — soit tout ce qu'il faut pour calculer distance parcourue, rythme,
