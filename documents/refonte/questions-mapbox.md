@@ -2,7 +2,8 @@
 
 Brouillon rédigé par la session lead le 5 décembre 2026, à envoyer par le mainteneur au service
 commercial de Mapbox (formulaire « Contact Sales » de la page de tarification du SDK pour Unity).
-Rien n'a été envoyé. Le texte est en anglais parce que le destinataire l'est ; il ne contient ni
+Envoyé par le mainteneur ; Mapbox a répondu par écrit le 7 décembre 2026 (« Réponse reçue », en fin
+de fichier). Le texte est en anglais parce que le destinataire l'est ; il ne contient ni
 adresse ni identifiant de compte — à ajouter dans le formulaire, pas ici.
 
 Pourquoi ces questions : la page de tarification du SDK pour Unity ne publie ni prix ni palier
@@ -45,3 +46,24 @@ pas répondu par écrit. C'est le critère 6 de « MVP fini » de l'étude 04.
 Une réponse écrite à chacune des six questions. Une réponse orale, ou un renvoi à une page qui ne
 donne pas de prix, ne lève pas le verrou : la question 2 (un minimum de contrat) est celle qui
 peut à elle seule renvoyer au repli Flutter, dont le palier gratuit de 25 000 MAU est publié.
+
+## Réponse reçue le 7 décembre 2026
+
+Réponse écrite de Mapbox, rapportée par le mainteneur à la session lead le même jour.
+
+- Le SDK Mapbox pour Unity relève du plan standard, facturé à l'usage, avec un palier gratuit et
+  sans engagement minimum (questions 1 et 2).
+- À l'échelle du projet — une dizaine de joueurs en test fermé, puis quelques milliers
+  d'utilisateurs mensuels —, il devrait rester dans le palier gratuit, sans passer par le service
+  commercial.
+- Le seuil exact du palier gratuit n'est pas écrit : la réponse renvoie à la page de tarification.
+- Les questions 3 à 6 — jeton temporaire, télémétrie, conditions produit, dépôt public — n'ont pas
+  reçu de réponse.
+
+## À relancer
+
+- Les questions 3 à 6, restées sans réponse.
+- Le seuil exact du palier gratuit du SDK pour Unity.
+- Le droit de référencer le SDK par son URL publique,
+  `https://github.com/mapbox/mapbox-unity-sdk.git#v3.2.0`, depuis un dépôt public, sans en
+  commiter aucun fichier (ADR `client-01`) : la question 6 ne le demandait pas.
