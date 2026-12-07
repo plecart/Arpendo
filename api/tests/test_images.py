@@ -44,6 +44,8 @@ from conftest import (
     PYTHON_VERSION,
     document_yaml,
     nom_du_fichier,
+    nom_et_tag,
+    sans_empreinte,
     services_du_paquet,
 )
 
@@ -97,25 +99,6 @@ def _images_tirees_du_compose(compose: Path) -> dict[str, str]:
         for nom, bloc in services.items()
         if "build" not in bloc and nom not in paquet
     }
-
-
-def _sans_empreinte(image: str) -> str:
-    """`image:tag`, l'empreinte ôtée — ce qu'un humain compare, ce que le bot fait glisser."""
-    return image.split("@", 1)[0]
-
-
-def _nom_et_tag(image: str) -> tuple[str, str]:
-    """(`python`, `3.13-slim`) pour `python:3.13-slim@sha256:…` — et pour ses autres écritures.
-
-    Le nom est le dernier segment (`docker.io/library/python` compris) ; le tag est ce qui suit le
-    dernier `:`, sauf si c'est le port d'un registre (`localhost:5000/python`) — alors il n'y a
-    pas de tag, et la chaîne vide le dit, plutôt qu'une exception nue.
-    """
-    reference = _sans_empreinte(image)
-    nom, deux_points, tag = reference.rpartition(":")
-    if not deux_points or "/" in tag:
-        nom, tag = reference, ""
-    return nom.rsplit("/", 1)[-1], tag
 
 
 def test_le_dockerfile_declare_les_etapes_attendues() -> None:
@@ -191,7 +174,7 @@ def test_l_image_python_est_celle_que_le_projet_epingle() -> None:
     version = PYTHON_VERSION.read_text(encoding="utf-8").strip()
     versions = {
         tag.split("-", 1)[0]
-        for nom, tag in map(_nom_et_tag, (image for image, _ in _etapes_du_dockerfile()))
+        for nom, tag in map(nom_et_tag, (image for image, _ in _etapes_du_dockerfile()))
         if nom == "python"
     }
     assert versions == {version}, (
@@ -216,7 +199,7 @@ def test_la_ci_teste_sur_les_images_que_le_compose_fait_tourner() -> None:
     assert "services" in jobs["ci"], "le job `ci` ne lève plus aucun service"
     services_de_la_ci = {nom: bloc["image"] for nom, bloc in jobs["ci"]["services"].items()}
     services_du_compose = {
-        nom: _sans_empreinte(image) for nom, image in _images_tirees_du_compose(COMPOSE).items()
+        nom: sans_empreinte(image) for nom, image in _images_tirees_du_compose(COMPOSE).items()
     }
     assert services_de_la_ci == services_du_compose, (
         f"CI {services_de_la_ci} ≠ compose {services_du_compose} : monter les deux ensemble"

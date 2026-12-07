@@ -127,6 +127,25 @@ def document_yaml(chemin: Path) -> dict[str, Any]:
     return document
 
 
+def sans_empreinte(image: str) -> str:
+    """`image:tag`, l'empreinte ôtée — ce qu'un humain compare, ce que le bot fait glisser."""
+    return image.split("@", 1)[0]
+
+
+def nom_et_tag(image: str) -> tuple[str, str]:
+    """(`python`, `3.13-slim`) pour `python:3.13-slim@sha256:…` — et pour ses autres écritures.
+
+    Le nom est le dernier segment (`docker.io/library/python` compris) ; le tag est ce qui suit le
+    dernier `:`, sauf si c'est le port d'un registre (`localhost:5000/python`) — alors il n'y a
+    pas de tag, et la chaîne vide le dit, plutôt qu'une exception nue.
+    """
+    reference = sans_empreinte(image)
+    nom, deux_points, tag = reference.rpartition(":")
+    if not deux_points or "/" in tag:
+        nom, tag = reference, ""
+    return nom.rsplit("/", 1)[-1], tag
+
+
 def nom_du_fichier(chemin: Path) -> str:
     """L'identifiant pytest d'un chemin paramétré — `docker-compose.yml` plutôt qu'un `compose0`."""
     return chemin.name
