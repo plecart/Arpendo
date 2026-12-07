@@ -380,7 +380,7 @@ Standard**, libellés désactivés, hexagones dans le slot `bottom` (`02-specifi
 
 | État | Comportement | Transition |
 |---|---|---|
-| **Suivi** (défaut) | La caméra suit le marqueur | État de départ. « Recentrer » y revient tout de suite, par un glissement vers le marqueur, et remet le nord |
+| **Suivi** (défaut) | La caméra suit le marqueur ; bouton « Recentrer » affiché si la carte est tournée | État de départ. « Recentrer » y revient tout de suite, par un glissement vers le marqueur, et remet le nord |
 | **Libre** | Exploration à volonté, bouton « Recentrer » affiché | Dès un glissement de la carte à un doigt |
 
 Le retour au marqueur n'est pas un état : c'est l'animation de « Recentrer ». Pincer zoome — en
@@ -393,7 +393,9 @@ mode suivi, centré sur le marqueur ; tourner à deux doigts fait pivoter la car
   basculer en mode libre. Sinon le mode suivi devient inutilisable.
 - **Aucun retour automatique après inactivité.** Le retour est toujours explicite.
 - **Le mode libre ne réduit pas la fréquence GPS.** La capture continue pendant l'exploration.
-- **Le bouton Recentrer sert d'indicateur d'état** : visible = mode libre. Un élément, deux fonctions.
+- **Le bouton Recentrer sert d'indicateur d'état** : visible = mode libre ou carte tournée. Un
+  élément, deux fonctions. Sans lui, une carte tournée en suivi ne retrouverait le nord qu'à la
+  main, puisque la rotation garde le suivi.
 - **Le suivi est maintenu pendant une coupure réseau** : le GPS est indépendant du réseau.
 
 ### 7.4 Orientation de la carte
@@ -1941,7 +1943,7 @@ capture et le périmètre du MVP. Ses décisions techniques sont devenues des AD
 | §4.2 : verrou de vol par joueur, paliers 1, 2 et 5 min | **Verrou par victime** : 3 min pour une partie de 4 h au plus, 5 min au-delà ; une date par couple voleur-victime |
 | §4.3, §12.5 : plafond de 50 km/h en moyenne sur 3 positions, conduite urbaine possible | **25 km/h mesurés sur 30 s de déplacement net** ; la voiture est exclue, en ville aussi |
 | §9.1 : en arrière-plan, points espacés de 10 à 30 s | **Un point tous les 50 m au plus** |
-| §7.3, §7.4 : caméra à trois états, orientée par la boussole | **Deux états, suivi et libre** ; orientation manuelle à deux doigts, « Recentrer » remet le nord |
+| §7.3, §7.4 : caméra à trois états, orientée par la boussole | **Deux états, suivi et libre** ; orientation manuelle à deux doigts ; « Recentrer » remet le nord, et s'affiche aussi quand la carte est tournée |
 | §7.5 : le flux est poussé, la liste consultée, donc pas de contradiction | **La carte en direct trace un trajet tuile après tuile** : écart accepté par le porteur le 4 décembre 2026 |
 | §7.2 : fond de carte clair dans tous les cas | **La carte suit le mode de l'interface**, sombre compris |
 | §7.2, §10.1, §10.2 : couche de jeu à 60 % d'opacité hors ligne | **Opacité retirée** : la coupure se dit par le bandeau et le header figé |
