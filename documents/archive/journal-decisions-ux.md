@@ -873,10 +873,10 @@ Mapbox (`LocationPuck3D`, glTF, `lightPreset`, style Standard, Flutter) restent 
 | Verrou de vol par couple voleur-victime, plafond de vitesse à 25 km/h sur 30 s (§7.3, §14 déc. 11) | M14, M15 |
 | Marqueur ombré en deux tons, coque inversée intégrée, liseré unique (identité §1.6, spec §3.4.1) ; il ne suit plus le cap (§3.4) | Étude 03 §1, M17, M23 |
 
-**L'audit préalable.** `/audit-spec-ui` a relevé 82 constats sur les sections touchées : 12 tombent
+**L'audit préalable.** `/audit-spec-ui` a relevé 82 constats sur les sections touchées : 14 tombent
 avec les lignes de l'étape, 11 sont corrigés au passage dans des phrases déjà réécrites (renvois
 §13 → §12.2, §14 → §13.2, §10 et §8.2 → cadrage §12.1 et §12.2, §13 → §12 ; ordre du §10.2 ;
-seconde condition de la ligne « Vitesse » ; « trois panneaux » ; mentions d'historique), 59 sont
+seconde condition de la ligne « Vitesse » ; « trois panneaux » ; mentions d'historique), 57 sont
 renvoyés hors de cette étape.
 
 **§§ répercutés :** `02-specification-ux.md` §1.6, §1.8, §2.1, §2.2, §2.4, §2.5, §3.2 (renvoi de
