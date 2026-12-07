@@ -12,6 +12,11 @@
 # empreintes. Il propose aussi les tags voisins (`python:3.14-slim`, `postgres:18`) :
 # `api/tests/test_images.py` rend rouges celles de `python`, `postgres` et `valkey`, un humain les
 # tranche ; `uv` monte seule, `uv sync --locked` ne dépend pas de sa version.
+#
+# Un refus s'écrit ici en règle `ignore`, jamais en fermeture à la main ni en `@dependabot ignore`
+# (`.claude/rules/taille-pr.md`). Chaque règle porte en plage la version qui suit son épingle :
+# `api/tests/test_dependabot.py` fige la liste et rougit le jour où l'épingle la rattrape. Les
+# empreintes du tag épinglé restent rafraîchies.
 version: 2
 
 updates:
@@ -43,6 +48,11 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(api)"
+    ignore:
+      # `documents/refonte/adr/backend-02-langage.md` garde Python 3.13, choisi par
+      # `api/.python-version`. Réexamen : quand une montée de Python est décidée.
+      - dependency-name: "python"
+        versions: [">=3.14"]
 
   - package-ecosystem: "pub"
     directory: "/app"
@@ -60,3 +70,8 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(infra)"
+    ignore:
+      # `documents/refonte/adr/backend-03-base-et-schema.md` fixe PostgreSQL 17 (compose, CI, VM).
+      # Réexamen : quand une montée majeure est décidée — `pg_upgrade` et WAL-G à reprendre.
+      - dependency-name: "postgres"
+        versions: [">=18"]

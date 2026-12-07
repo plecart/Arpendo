@@ -110,6 +110,12 @@ compose, au même `image:tag`. Une PR Dependabot qui monte `python`, `postgres` 
 rouge : c'est à un humain de monter les deux côtés ensemble. Seule `uv` n'est tenue par rien —
 `uv sync --locked` rend le résultat identique quelle que soit sa version.
 
+Les montées de `python` et de `postgres` sont refusées en amont : `.github/dependabot.yml` les
+refuse par des règles `ignore` (ADR `backend-02` et `backend-03`), qui laissent passer les
+empreintes du tag épinglé. `tests/test_dependabot.py` fige ces règles et lit leur cause —
+`.python-version`, le tag `postgres` du compose : il rougit le jour où l'épingle rattrape la plage
+refusée, pour qu'on réexamine la règle en montant la version.
+
 **Le même job scanne l'image avec Trivy**, en deux passes : un rapport de toutes les gravités, qui
 ne bloque jamais, puis une porte qui rougit sur une vulnérabilité **critique et corrigeable** —
 jamais sur une critique sans correctif amont, qui laisserait la PR rouge sans geste possible. Une
