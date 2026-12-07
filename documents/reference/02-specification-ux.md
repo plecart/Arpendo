@@ -1859,6 +1859,7 @@ de 4 s sur le Menu : *« Tu as quitté la partie. »*
 | Vide | Partie neuve, aucune tuile et aucune entrée : état normal, **sans pile**. Le vide n'appelle aucun message ici |
 | Erreur de chargement | Dernières données conservées + bandeau. **Ne jamais vider la couche** |
 | Hors ligne | Bandeau 6 ou 7, carte navigable, capture selon la phase (§10.1) |
+| Session perdue | Bandeau 4, carte et header figés comme hors ligne, capture arrêtée (§2.4) |
 | Localisation refusée | Carte **non instanciée**, fond `surface-dim`, bandeau bloquant, **bouton d'action « Partie » actionnable** — le seul chemin vers les Permissions (§12.2) |
 | Désactivé | Sans objet — un écran de jeu n'est jamais désactivé, il est expliqué |
 
