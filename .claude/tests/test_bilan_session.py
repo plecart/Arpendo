@@ -52,18 +52,22 @@ def line(record: dict[str, Any]) -> bytes:
     return (json.dumps(record) + "\n").encode()
 
 
-def one_subagent(root: Path, meta: bytes, transcript: bytes) -> Any:
-    """Le seul sous-agent d'une session dont il porte ce `.meta.json` et ce transcript."""
+def one_subagent(root: Path, meta: bytes | None, transcript: bytes) -> Any:
+    """Le seul sous-agent d'une session dont il porte ce `.meta.json` — aucun si `None` — et ce
+    transcript."""
     folder = root / "session" / "subagents"
     folder.mkdir(parents=True)
-    (folder / "agent-a1.meta.json").write_bytes(meta)
+    if meta is not None:
+        (folder / "agent-a1.meta.json").write_bytes(meta)
     (folder / "agent-a1.jsonl").write_bytes(transcript)
     [agent] = bilan.subagents([root / "session.jsonl"])
     return agent
 
 
-@pytest.mark.parametrize("content", UNREADABLE.values(), ids=UNREADABLE.keys())
-def test_un_meta_illisible_se_lit_comme_absent(tmp_path: Path, content: bytes) -> None:
+@pytest.mark.parametrize(
+    "content", [*UNREADABLE.values(), None], ids=[*UNREADABLE.keys(), "absent"]
+)
+def test_un_meta_illisible_se_lit_comme_absent(tmp_path: Path, content: bytes | None) -> None:
     agent = one_subagent(tmp_path, content, line(RECORD))
 
     assert (agent.role, agent.name, agent.launcher, len(agent.contacts)) == ("", "agent-a1", "", 1)
@@ -82,7 +86,8 @@ def test_une_ligne_illisible_de_transcript_s_ecarte(tmp_path: Path, content: byt
 
 
 def test_toute_lecture_json_du_script_passe_par_json_object() -> None:
-    """Une lecture JSON hors de `json_object` échapperait aux deux tests ci-dessus."""
+    """Les appels à `json.load(s)` du script, recomptés : tous dans `json_object`, que les deux
+    tests ci-dessus éprouvent par `records` et `metadata`."""
 
     def json_reads(node: ast.AST) -> int:
         return sum(
