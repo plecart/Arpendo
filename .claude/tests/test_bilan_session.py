@@ -30,6 +30,8 @@ UNREADABLE = {
     "coupe dans un caractere": '{"description": "é'.encode()[:-1],
     "null": b"null",
     "liste": b'["relecteur"]',
+    "entier hors limite": b"1" * 5000,
+    "imbrication profonde": b"[" * 100_000,
 }
 
 META = {"agentType": "relecteur", "description": "Relecture du bloc 1", "toolUseId": "toolu_1"}
@@ -86,14 +88,18 @@ def test_une_ligne_illisible_de_transcript_s_ecarte(tmp_path: Path, content: byt
 
 
 def test_toute_lecture_json_du_script_passe_par_json_object() -> None:
-    """Les appels à `json.load(s)` du script, recomptés : tous dans `json_object`, que les deux
-    tests ci-dessus éprouvent par `records` et `metadata`."""
+    """Les usages du module `json` du script, hors écriture, recomptés : un seul `json.loads`,
+    dans `json_object`, que les deux tests ci-dessus éprouvent par `records` et `metadata` — et
+    `import json` seul, qu'un import nommé ou un alias ne contournent pas le recompte."""
 
-    def json_reads(node: ast.AST) -> int:
-        return sum(
-            isinstance(call, ast.Call) and ast.unparse(call.func) in {"json.load", "json.loads"}
-            for call in ast.walk(node)
-        )
+    def json_reads(node: ast.AST) -> list[str]:
+        return [
+            attribute.attr
+            for attribute in ast.walk(node)
+            if isinstance(attribute, ast.Attribute)
+            and ast.unparse(attribute.value) == "json"
+            and attribute.attr != "dumps"
+        ]
 
     tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
     helper = next(
@@ -102,4 +108,12 @@ def test_toute_lecture_json_du_script_passe_par_json_object() -> None:
         if isinstance(node, ast.FunctionDef) and node.name == "json_object"
     )
 
-    assert json_reads(tree) == json_reads(helper) == 1
+    json_imports = [
+        ast.unparse(node)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import | ast.ImportFrom)
+        and "json" in {getattr(node, "module", None), *(alias.name for alias in node.names)}
+    ]
+
+    assert json_imports == ["import json"]
+    assert json_reads(tree) == json_reads(helper) == ["loads"]

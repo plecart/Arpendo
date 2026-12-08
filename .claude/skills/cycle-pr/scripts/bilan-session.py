@@ -282,18 +282,19 @@ class Subagent:
 
 def json_object(text: str) -> dict[str, Any] | None:
     """L'objet JSON de ce texte, ou `None` s'il n'en porte pas : vide, tronqué, rempli de `\\x00`
-    (un `.meta.json` de la PR #146, mesuré le 2026-12-08), ou JSON d'un autre type. Seule lecture
-    JSON du script ; formes et recompte dans `.claude/tests/test_bilan_session.py`."""
+    (un `.meta.json` de la PR #146, mesuré le 2026-12-08), hors des limites du décodeur, ou JSON
+    d'un autre type. Seule lecture JSON du script ; formes et recompte dans
+    `.claude/tests/test_bilan_session.py`."""
     try:
         parsed = json.loads(text)
-    except json.JSONDecodeError:
+    except (ValueError, RecursionError):  # `JSONDecodeError` est un `ValueError`
         return None
     return parsed if isinstance(parsed, dict) else None
 
 
 def records(path: Path | str) -> Iterator[dict[str, Any]]:
-    """Les enregistrements d'un transcript JSONL, lignes illisibles écartées (`json_object`),
-    octets UTF-8 invalides compris."""
+    """Les enregistrements d'un transcript JSONL : un octet UTF-8 invalide se lit U+FFFD, et une
+    ligne qui ne porte pas un objet (`json_object`) s'écarte."""
     with open(path, encoding="utf-8", errors="replace") as stream:
         for line in stream:
             if (record := json_object(line)) is not None:
