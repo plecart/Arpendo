@@ -280,14 +280,24 @@ class Subagent:
     contacts: list[Contact]
 
 
+def json_object(text: str) -> dict[str, Any] | None:
+    """L'objet JSON de ce texte, ou `None` s'il n'en porte pas : vide, tronqué, rempli de `\\x00`
+    (un `.meta.json` de la PR #146, mesuré le 2026-12-08), ou JSON d'un autre type. Seule lecture
+    JSON du script ; formes et recompte dans `.claude/tests/test_bilan_session.py`."""
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
 def records(path: Path | str) -> Iterator[dict[str, Any]]:
-    """Les enregistrements d'un transcript JSONL, lignes illisibles écartées."""
-    with open(path, encoding="utf-8") as stream:
+    """Les enregistrements d'un transcript JSONL, lignes illisibles écartées (`json_object`),
+    octets UTF-8 invalides compris."""
+    with open(path, encoding="utf-8", errors="replace") as stream:
         for line in stream:
-            try:
-                yield json.loads(line)
-            except json.JSONDecodeError:
-                continue
+            if (record := json_object(line)) is not None:
+                yield record
 
 
 def content_blocks(record: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -394,10 +404,7 @@ def subagents(paths: Sequence[Path]) -> list[Subagent]:
     found: list[Subagent] = []
     for path in paths:
         for transcript in sorted(path.with_suffix("").glob("subagents/**/agent-*.jsonl")):
-            meta_path = transcript.with_name(transcript.stem + ".meta.json")
-            meta: dict[str, Any] = (
-                json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
-            )
+            meta = metadata(transcript)
             found.append(
                 Subagent(
                     role=str(meta.get("agentType", "")),
@@ -407,6 +414,15 @@ def subagents(paths: Sequence[Path]) -> list[Subagent]:
                 )
             )
     return sorted(found, key=first_contact)
+
+
+def metadata(transcript: Path) -> dict[str, Any]:
+    """Le `.meta.json` d'un transcript de sous-agent, ou `{}` s'il est absent ou illisible
+    (`json_object`) : le sous-agent se rend alors sous le nom de son transcript."""
+    path = transcript.with_name(transcript.stem + ".meta.json")
+    if not path.exists():
+        return {}
+    return json_object(path.read_text(encoding="utf-8", errors="replace")) or {}
 
 
 def first_contact(agent: Subagent) -> list[datetime]:
