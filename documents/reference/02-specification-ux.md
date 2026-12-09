@@ -213,7 +213,7 @@ pire fond possible est l'une des dix couleurs joueur (§3.1) — un aplat de mag
 vert pomme `#97C425` sous une plaque à 88 %.
 
 **Conséquence, et c'est une règle dure : toute surface qui porte du texte au-dessus de la carte est
-opaque.** Le header (§7.1) et les plaques de la pile d'activité (§7.2.1) sont en `surface` plein,
+opaque.** Le header (§7.1) et la plaque de la pile d'activité (§7.2.1) sont en `surface` plein,
 avec le contour de 1 dp du §1.3. **Aucun flou, nulle part** — un `BackdropFilter` au-dessus d'une
 surface Mapbox qui se repeint en continu est un coût de rendu permanent que le §3.3 refuse déjà
 ailleurs (« effondre le rendu sur un téléphone bas de gamme »), et il ne rachète rien puisque le
@@ -1314,7 +1314,7 @@ réduction** : le §2.2 ne décompte plus le header de la hauteur disponible, et
 **Les deux puces ne portent aucune cible tactile.** Elles sont **entièrement inertes** : de
 l'information à lire, rien à toucher, et elles ne se réclament d'aucune des deux exceptions que le
 §1.4 accorde à cette bande. Elles sont donc en `IgnorePointer` — le glissement de carte les
-traverse, exactement comme la pile d'activité (§7.2.1) — **et elles restent dans l'arbre
+traverse — **et elles restent dans l'arbre
 d'accessibilité**, avec un `Semantics`
 explicite posé en dehors de l'`IgnorePointer`. L'accès aux Paramètres passe par la barre d'onglets
 de la feuille Partie (§7.4).
