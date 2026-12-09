@@ -7,8 +7,9 @@
 > `backend-05`, aux tarifs relevés à la source les 4 et 5 décembre 2026 : ce document y renvoie
 > sans en recopier le détail.
 >
-> **Les autres tarifs ont été relevés à la source le 10 août 2026.** Les postes marqués ⛔ n'ont
-> pas pu être vérifiés et ne sont pas chiffrés.
+> **Les autres tarifs ont été relevés à la source le 10 août 2026.** Mapbox fait exception : sa
+> réponse écrite du 7 décembre 2026 (§4). Les postes marqués ⛔ n'ont pas pu être vérifiés et ne
+> sont pas chiffrés.
 
 ---
 
@@ -31,8 +32,9 @@ par poste est dans l'ADR `backend-05`, « Décision ».
 
 | Poste | Pourquoi c'est gratuit |
 |---|---|
-| **Mapbox** | Palier gratuit de **25 000 MAU/mois**. Le scénario le plus large du cadrage en compte 5 000 |
-| **Licence de géolocalisation** | Tracelet, Apache 2.0 (§13.2) |
+| **Mapbox** | Le SDK pour Unity relève du plan standard, à l'usage, avec un palier gratuit et sans engagement minimum. À l'échelle du projet — une dizaine de joueurs en test fermé, puis quelques milliers d'utilisateurs mensuels —, il devrait rester dans ce palier (réponse écrite de Mapbox du 7 décembre 2026). Le seuil n'est pas écrit (§4) |
+| **Géolocalisation** | Plugin Kotlin maison, sans licence tierce (cadrage §13.2) |
+| **Moteur du client** | Unity Personal, gratuit sous 200 000 $ de revenus et de financement sur 12 mois (étude `01-moteur`, « Prix ») |
 | **Sentry** | Plan Developer : 1 utilisateur, 5 000 erreurs/mois, 5 Go de logs, 5 M spans, rétention 30 jours, **1 moniteur d'uptime** |
 | **TLS** | Caddy + Let's Encrypt, automatique |
 | **DNS** | Gratuit : la zone d'un domaine enregistré chez Scaleway ne se facture pas. Le tarif de 0,007 €/h (**5,11 €/mois**) ne vise que la zone d'un domaine **externe** hébergée chez Scaleway — un registrar tiers fournit sa propre zone gratuitement, et un enregistrement A vers l'IPv4 suffirait. Ce n'est donc pas ce qui a fait choisir Scaleway comme registrar : c'est le prix au **renouvellement** (`.com` 12,34 contre 13,49 chez OVH ; `.fr` 5,98 contre 7,79, HT/an) |
@@ -67,7 +69,8 @@ Le coût d'hébergement à 10, 50 et 500 joueurs est projeté dans l'ADR `backen
 mémoire ») : **environ 12,9 € TTC par mois à 10 comme à 50 joueurs, environ 25 € TTC à 500**
 (CX43). Ce sont des projections : le cadre fixé compte 10 joueurs simultanés au plus, et la taille
 ne monte que sur un signal observé (§2). **C'est une estimation d'ingénierie, pas une donnée
-vérifiée** — à recalibrer par le test de charge prévu en §13.11.
+vérifiée** — à recalibrer par le test de charge prévu en §13.11. Mapbox n'y figure pas : à cette
+échelle, il devrait rester dans son palier gratuit, dont le seuil n'est pas écrit (§4).
 
 **Le budget de 150 €/mois accepté avant revenus** (cadrage §3) laisse donc une large marge. À
 5 000 joueurs, **l'architecture change** : seconde machine, répartiteur de charge et cache
@@ -77,30 +80,25 @@ partagé. Ce palier est à rechiffrer le moment venu.
 
 ## 4. Mapbox — le seul poste dont la facture n'est pas bornée
 
-Les applications construites avec le Maps SDK for Android sont facturées au **monthly active
-user (MAU)**, catégorie *Maps SDKs for Mobile*.
+**Ce qui est écrit.** Le client utilise le SDK Mapbox pour Unity (cadrage §13.1). La réponse
+écrite de Mapbox du 7 décembre 2026 le range au **plan standard, facturé à l'usage, avec un
+palier gratuit et sans engagement minimum** ; à l'échelle du projet — une dizaine de joueurs en
+test fermé, puis quelques milliers d'utilisateurs mensuels —, il devrait rester dans ce palier,
+sans passer par le service commercial (`documents/refonte/questions-mapbox.md`). L'unité est le
+**monthly active user (MAU)**, d'après le guide des comptes de Mapbox, qui nomme les « Maps SDK
+for Unity MAUs ».
 
-| Tranche de MAU mensuels | Coût par tranche de 1 000 |
-|---|---|
-| **Jusqu'à 25 000** | **Gratuit** |
-| 25 001 – 125 000 | 4,00 $ |
-| 125 001 – 250 000 | 3,20 $ |
-| 250 001 et au-delà | 2,40 $ |
-
-**Deux règles de comptage qui comptent :** un utilisateur devient MAU dès qu'il **affiche une
-carte** ; et **désinstaller puis réinstaller consomme un MAU supplémentaire**. Le ratio
-MAU / joueurs réels n'est donc **jamais égal à 1**.
-
-**Seuils :** premier euro à 25 001 MAU · 10 $ à 27 500 · 50 $ à 37 500 · **100 $ à 50 000** ·
-500 $ à 156 250. La progression est linéaire et douce — **Mapbox n'est pas un mur de croissance.**
+**Ce qui ne l'est pas.** Le seuil du palier gratuit et le prix au-delà : la réponse renvoie à la
+page de tarification, qui n'a pas de section Unity (relevé du 4 décembre 2026). Aucun seuil de facture ne se calcule donc
+ici ; la grille du Maps SDK for Android ne vaut pas pour Unity. Restent aussi sans réponse le
+jeton temporaire, la télémétrie, la lecture des conditions produit et le dépôt public.
 
 ⚠️ **Le risque est l'abus d'un jeton, pas la croissance.** Deux canaux facturent qui détient un
-jeton valide : les MAU ci-dessus (un SDK usurpé en fabrique à volonté) et les **requêtes directes
-de tuiles** — 200 000 gratuites par mois, puis 0,25 $ le millier. Un total de 200 000 MAU
-coûterait **640 $/mois**, sans aucun signal préalable. C'est le seul poste du projet capable de
-produire une facture surprise à trois chiffres — d'où le dispositif du cadrage §13.10 : aucun
-jeton dans l'APK, un jeton temporaire d'une heure émis par l'api aux sessions authentifiées,
-coupure par suppression du secret serveur.
+jeton valide : les MAU (un SDK usurpé en fabrique à volonté, à un prix non écrit au-delà du
+palier) et les **requêtes directes de tuiles** — 200 000 gratuites par mois, puis 0,25 $ le
+millier. C'est le seul poste du projet capable de produire une facture surprise sans aucun signal
+préalable — d'où le dispositif du cadrage §13.10 : aucun jeton dans l'APK, un jeton temporaire
+d'une heure émis par l'api aux sessions authentifiées, coupure par suppression du secret serveur.
 
 ---
 
@@ -110,7 +108,7 @@ Classées par dégât maximal possible, pas par coût nominal.
 
 | Priorité | Poste | Garde-fou |
 |---|---|---|
-| **1** | **Mapbox** | Alerte **dès le premier dollar facturé** (seuil 25 000 MAU). Aucun jeton dans l'APK : jeton temporaire d'une heure émis par l'api, secret serveur à portée minimale, coupure par suppression de ce secret (cadrage §13.10, `documents/setup/mapbox.md`). **Surveiller le ratio MAU / joueurs actifs réels** — une divergence est la signature d'un abus |
+| **1** | **Mapbox** | Alerte **dès le premier dollar facturé** (le seuil du palier gratuit n'est pas écrit, §4). Aucun jeton dans l'APK : jeton temporaire d'une heure émis par l'api, secret serveur à portée minimale, coupure par suppression de ce secret (cadrage §13.10, `documents/setup/mapbox.md`). **Surveiller le ratio MAU / joueurs actifs réels** — une divergence est la signature d'un abus |
 | **2** | **Sentry** | Filtrage entrant et échantillonnage configurés **dès le jour 1**, en même temps que le scrubbing PII (§13.10). 5 000 erreurs se consomment en heures si une exception boucle en arrière-plan |
 | **3** | **CDN / WAF de bordure** *(une fois activé)* | Alerte à fixer avec l'offre choisie, à la publication publique |
 | **4** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit. La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`) |
@@ -147,8 +145,9 @@ Classées par dégât maximal possible, pas par coût nominal.
 ## Sources
 
 - ADR `backend-05` et ses sources, pour l'hébergement (Hetzner, relevés des 4 et 5 décembre 2026)
-- [Mapbox — Pricing](https://www.mapbox.com/pricing) (section *Maps SDKs for Mobile*)
-- [Mapbox — Maps SDK for Android, Pricing guide](https://docs.mapbox.com/android/maps/guides/pricing/)
+- [Mapbox — Pricing](https://www.mapbox.com/pricing) (requêtes directes de tuiles)
+- [Mapbox — Accounts, Pricing](https://docs.mapbox.com/accounts/guides/pricing/) (« Maps SDK for Unity MAUs », relevé le 4 décembre 2026)
+- Réponse écrite de Mapbox du 7 décembre 2026 (`documents/refonte/questions-mapbox.md`)
 - [Scaleway — Tarifs Network](https://www.scaleway.com/fr/tarifs/network/) (DNS)
 - [Sentry — Pricing](https://sentry.io/pricing/)
 - [Silicon.fr — Scaleway augmente ses prix](https://www.silicon.fr/cloud-1370/scaleway-hausse-prix-227020) (détail des hausses du 1er juin 2026)
