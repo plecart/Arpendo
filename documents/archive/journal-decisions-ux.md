@@ -885,3 +885,35 @@ priorité), §3.3, §3.4, §3.4.1, §4 (renvois de priorité), §5.1, §5.2, §5
 §13.1, §13.2, §13.4, §14, §15.2 ; `03-identite-visuelle.md` §1.6, §1.7, §4.4 (entrée datée). La
 cascade vers le cadrage, le chiffrage et le glossaire est l'étape 1 de l'inventaire ; vers le PRD
 et les issues, ses étapes 4 et 5.
+
+## 18.14 Refonte du 9 décembre 2026 — la spec et l'identité ne nomment plus le moteur ni le SDK de carte
+
+**Le constat.** Le 4 décembre 2026, le client est passé de Flutter et `mapbox_maps_flutter` à
+Unity 6.3 LTS et au SDK Mapbox pour Unity v3.2.0 (étude `documents/refonte/etudes/01-moteur.md`).
+La spec et l'identité nommaient la pile Flutter et le style Mapbox Standard : portée, typographie,
+mode sombre de la carte, fond de carte, couche hexagones, marqueur, icônes, faisabilité. L'inventaire
+du chantier 9b en a relevé 17 lignes dans ces deux documents ; c'est son étape 3. La méthode, arrêtée
+par le mainteneur le 7 décembre : le document énonce la règle sans nommer le moteur, et renvoie à
+l'ADR qui porte le mécanisme.
+
+**Ce qui a été retenu, et pourquoi** — l'état courant est dans les §§ ; ici, le motif.
+
+| Décision | Motif |
+|---|---|
+| Les règles ne nomment plus d'API Flutter (`MediaQuery`, `Semantics`, `IgnorePointer`, `SafeArea`, `BackdropFilter`, `FittedBox`, `Curves`, `SnackBar`…) : elles disent ce que voit ou garantit l'interface | Une API nommée devient fausse au changement de moteur, la règle non. Le mécanisme sous Unity est dans les ADR `client-02`, `client-06` et `client-07` |
+| Fond de carte sans éclairage, en couleurs globales, quatre surfaces ; table des couleurs par mode recopiée de l'étude 03 §2 (§3.2) | Le SDK pour Unity n'a ni style Standard ni libellés réglables (ADR `client-08`). Le fond est dessiné par le client : ses couleurs, que le style Standard fournissait, devaient être écrites quelque part |
+| Bâti en relief plafonné vers 15 m, toits à la couleur du territoire (§3.2, hiérarchie) | Variante B, retenue par le mainteneur le 4 décembre (étude 03 §1) |
+| Hexagones en maillages par paquet de cellules, contour tracé par le shader (§3.3) | Étude 03 §1 : plus de `FillLayer` ni de `LineLayer` |
+| Marqueur : un modèle de la scène, la seule chose vivante (§3.4, §3.4.1) | Plus de `LocationPuck3D` ; la teinture par instance ne dépend plus d'un SDK |
+| Roboto embarquée, Phosphor en police d'icônes (§1.2, §1.8 ; identité §1.3, §3) | Étude 03 §3, ADR `client-07` |
+| Rejeu du validateur en sombre : fait (§1.5 ; identité §1.4) | L'étude 03 §2 a mesuré le sol sombre `#191D1A` : les trois couleurs les plus sombres y tombent de 2,3 à 3:1 (inventaire S24.2) |
+| Faisabilité (§15) réécrite à partir des deux essais du 4 décembre ; trois replis du §15.2 « à arrêter au vu de l'essai » | Réponse du mainteneur, 9 décembre : l'essai sur son téléphone mesure justement ces trois points, les arrêter avant revenait à les choisir à l'aveugle. Candidat écrit pour les toits : le premier curseur de l'étude 03, bâti neutre plafonné vers 4 m |
+
+**L'audit préalable.** `/audit-spec-ui` a relevé 74 constats sur les sections touchées : 5 tombent
+avec les lignes de l'étape, 3 sont corrigés au passage (marge du seuil de repli ; renvoi « §2 du
+cadrage » → §7.6 ; repli des unités déjà en `type-caption`), 66 sont renvoyés hors de cette étape.
+
+**§§ répercutés :** `02-specification-ux.md` chapeau, §0, §1.2, §1.5 à §1.8, §2.3, §2.5, §3.2 à
+§3.4.1, §4.1, §5, §5.3, §7.1, §7.2, §7.2.1, §7.4, §8.1, §12.2, §14, §15.1, §15.2 ;
+`03-identite-visuelle.md` §1.3, §1.4, §3, §4.5 (entrée datée). La cascade vers le cadrage et le
+chiffrage est dans la même étape ; vers le PRD et les issues, les étapes 4 et 5 de l'inventaire.

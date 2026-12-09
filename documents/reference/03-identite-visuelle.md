@@ -185,9 +185,9 @@ valide.**
 
 ### 1.3 Typographie
 
-**Roboto**, la police système Android. Assumée, sans réserve.
+**Roboto**, embarquée dans l'APK (Apache 2.0). Assumée, sans réserve.
 
-- **Coût d'APK : 0 octet.** Aucune ressource embarquée, aucun chargement, aucun *flash of unstyled
+- **Coût d'APK : un fichier de police.** Aucun chargement à l'exécution, aucun *flash of unstyled
   text*.
 - **Couverture française : totale**, y compris `œ`, `Œ`, `Æ`, `«` `»`, et les capitales accentuées
   `À É È Ê Ç Ù`.
@@ -197,7 +197,7 @@ valide.**
 - **Échelle inchangée** (§1.2 de la spec). Traitement propre à la direction : graisse 400 par
   défaut, les autres jetons montant selon le tableau du §1.2 sans dépasser 600 sauf
   `type-display` ; interlettrage `+0,01 em` sur `type-caption` pour la tenue des petites tailles au
-  soleil ; chiffres **tabulaires** (`fontFeatures: ['tnum']`) sur le score et le timer, pour que les
+  soleil ; chiffres **tabulaires** (fonctionnalité OpenType `tnum`) sur le score et le timer, pour que les
   valeurs ne dansent pas quand elles changent.
 - Le logotype **est** composé en Roboto w500, capitale initiale, interlettrage `+0,02 em`
   (§1.5) — la composition de l'actif `logo-arpendo.svg`.
@@ -236,23 +236,20 @@ valide.**
 | `danger` | `#F2B8B5` | 9,88:1 sur `surface` |
 | `warning` | `#F5C77E` | 10,73:1 sur `surface` |
 
-> **La carte suit le mode.** Le style Mapbox Standard expose un `lightPreset`
-> (`dawn` · `day` · `dusk` · `night`) sur l'import de style, par **le même appel de configuration**
-> que la désactivation des libellés retenue en `02-specification-ux.md` §3.2 : `night` en mode
-> sombre, `day` sinon. Le coût est d'une propriété, pas d'un style à maintenir — et un jeu de
-> marche joué le soir afficherait sans cela une carte blanche plein écran sous un chrome sombre,
-> c'est-à-dire l'exact cas d'usage où le mode sombre sert.
+> **La carte suit le mode.** En mode sombre, le fond de carte passe à ses couleurs sombres
+> (`02-specification-ux.md` §3.2). Le coût est de six couleurs globales, pas d'un second style — et
+> un jeu de marche joué le soir afficherait sans cela une carte blanche plein écran sous un chrome
+> sombre, c'est-à-dire l'exact cas d'usage où le mode sombre sert.
 >
-> **`accent` en mode sombre garde néanmoins son plancher de ΔE 15.** La couche hexagones n'est
-> **pas** affectée par le `lightPreset` — elle porte les couleurs joueur, pleines, dans les deux
-> modes — donc le bouton « Recentrer » flotte toujours au-dessus d'aplats colorés. Seul le fond
-> neutre s'assombrit.
+> **`accent` en mode sombre garde néanmoins son plancher de ΔE 15.** La couche hexagones ne suit
+> **pas** le mode — elle porte les couleurs joueur, pleines, dans les deux modes — donc le bouton
+> « Recentrer » flotte toujours au-dessus d'aplats colorés. Seul le fond neutre s'assombrit.
 >
-> **Le rapport du validateur de la palette joueur est à rejouer sur le fond sombre.** Il a été
-> calculé contre un fond clair (`#F1EDE2`). Sur un fond `night`, les quatre couleurs en `WARN` de
-> contraste cessent de l'être — ce sont les plus claires — et ce sont les trois plus sombres
-> (`#BD3216`, `#007559`, `#773B95`) qui passent sous 3:1. Le contour d'hexagone reste le relief qui
-> traite le cas. Inscrit en `02-specification-ux.md` §15.2.
+> **Le rapport du validateur de la palette joueur, calculé contre un fond clair (`#F1EDE2`), a été
+> rejoué sur le sol sombre (étude 03 §2).** Sur le sol sombre de la carte (`#191D1A`), les quatre
+> couleurs en `WARN` de contraste cessent de l'être — ce sont les plus claires — et ce sont les
+> trois plus sombres (`#BD3216`, `#007559`, `#773B95`) qui passent sous 3:1. Le contour d'hexagone
+> reste le relief qui traite le cas.
 
 ### 1.5 Logotype et icône d'app
 
@@ -522,7 +519,7 @@ pourquoi, et que la question reviendra.
 1. **Elle correspond à ce que tu as dit ET à ce que tu as coché.** C'est ta réponse 8.1 (« la A »),
    et elle est cohérente avec calme 2, sobre 2, discret 1, nature 1, intemporel 1, ainsi qu'avec
    « intérieur : minimaliste » et « une promenade en montagne ».
-2. **Elle ne coûte rien.** Zéro octet d'APK, zéro dépendance, zéro composant supplémentaire — ta
+2. **Elle ne coûte rien.** Une police embarquée (§1.3), zéro dépendance, zéro composant supplémentaire — ta
    réponse 10.3, et le §2 du cadrage (« MVP volontairement petit »).
 3. **Sur la vignette Play Store, elle est plus distinctive que Terrain, pas moins.** Dix couleurs
    franches sur un papier crème, c'est une image qu'aucune autre application de carte ne produit.
@@ -596,6 +593,18 @@ document et dans `02-specification-ux.md`. Raisonnement : `documents/archive/jou
 | **§1.7** | La colonne « En vigueur » devient « Après la passe » : le texte du flux vide a changé depuis. Le renvoi au bandeau passe de la priorité 6 à la 7, son nouveau numéro |
 | Spec **§3.3** | Le remplissage radial du §4.1 est retiré : la tuile se colore **en entier** dès que le joueur y entre |
 | Spec **§7.4** | La transition d'élément partagé (`Hero`) du §4.1 devient un **fondu** du repère ; la cascade de 30 ms est retirée, avec le jeton `motion-stagger` (§1.6 de la spec) |
+
+### 4.5 Client Unity — appliquée le 9 décembre 2026
+
+Le client passe de Flutter à Unity (étude `documents/refonte/etudes/01-moteur.md`) : ce qui passait
+par le style Mapbox Standard ou par la police système change de mécanisme, pas de règle.
+Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.14.
+
+| § | Modification |
+|---|---|
+| **§1.3** (miroir : spec §1.2) | Roboto n'est plus la police système à 0 octet : elle est **embarquée** (Apache 2.0). La famille et son traitement ne changent pas |
+| **§1.4** (miroir : spec §1.5) | Le mode sombre de la carte ne passe plus par le `lightPreset` du style Standard : le fond passe à ses **couleurs sombres**. Le rapport du validateur a été rejoué sur le sol sombre (étude 03 §2) |
+| **§3** | « Zéro octet d'APK » devient « une police embarquée » |
 
 ---
 

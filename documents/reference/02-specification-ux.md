@@ -5,7 +5,7 @@
 > et les décisions antérieures vivent dans `../archive/journal-decisions-ux.md`, qui n'est pas
 > normatif.
 >
-> **Portée :** MVP. Flutter + `mapbox_maps_flutter`, Android d'abord, français seul, 10 joueurs
+> **Portée :** MVP. Unity 6.3 LTS, UI Toolkit, SDK Mapbox pour Unity v3.2, Android d'abord, français seul, 10 joueurs
 > maximum, 2 écrans de fond + modales.
 > **Source normative :** `01-cadrage.md`. Ce document **spécifie l'interface** de décisions déjà
 > prises ; il n'en rouvre aucune.
@@ -38,7 +38,7 @@ du cadrage mot pour mot, ou il est arrêté ici. Il devient une clé de ressourc
 cadrage : aucune chaîne en dur). Un texte en *italique* est un exemple d'affichage dynamique.
 
 **Tolérance de longueur.** Une seule locale est livrée, mais tout conteneur de texte doit absorber
-**+30 % de longueur** sans casser sa mise en page (`flutter-setup-localization`). Aucun texte
+**+30 % de longueur** sans casser sa mise en page. Aucun texte
 n'est centré verticalement dans une hauteur fixe ; les boutons grandissent, ils ne tronquent pas.
 Cette règle est vérifiable dès le MVP en dupliquant la locale `fr` en `fr-XA` avec des chaînes
 allongées.
@@ -71,8 +71,8 @@ Base **4 dp**. Échelle utilisée, sans valeur intermédiaire :
 
 ### 1.2 Typographie
 
-Famille : **Roboto**, la police système Android. Décision **définitive** : la direction « Relevé »
-porte son identité par la couleur et le trait, pas par la lettre. Coût d'APK **nul**, couverture française totale — `œ`, `Œ`,
+Famille : **Roboto**, embarquée dans l'APK (Apache 2.0, ADR `client-07`). Décision **définitive** : la direction « Relevé »
+porte son identité par la couleur et le trait, pas par la lettre. Couverture française totale — `œ`, `Œ`,
 `Æ`, guillemets français, capitales accentuées.
 
 | Token | Taille / interligne | Graisse | Emploi |
@@ -83,8 +83,8 @@ porte son identité par la couleur et le trait, pas par la lettre. Coût d'APK *
 | `type-body` | 16 / 24 | 400 | Texte courant, **taille plancher pour tout texte lisible** |
 | `type-label` | 14 / 20 | 500 | Libellé de bouton, ligne de liste secondaire |
 | `type-caption` | 12 / 16 | 400 | Horodatage, mention de fraîcheur, unité |
-| `type-mono` | 20 / 26 | 500, monospace, `letterSpacing: 0,20 em` | **Saisie** du code de partie (§1.7) |
-| `type-mono-display` | 40 / 48 | 500, monospace, `letterSpacing: 0,20 em` | **Affichage** du code dans l'onglet Inviter (§7.4) |
+| `type-mono` | 20 / 26 | 500, monospace, interlettrage `0,20 em` | **Saisie** du code de partie (§1.7) |
+| `type-mono-display` | 40 / 48 | 500, monospace, interlettrage `0,20 em` | **Affichage** du code dans l'onglet Inviter (§7.4) |
 
 Aucun texte sous 12 dp. Le rendu doit suivre le réglage de taille de police du système jusqu'à
 **200 %** sans troncature — c'est la raison de la tolérance +30 % du §0.
@@ -94,7 +94,7 @@ Aucun texte sous 12 dp. Le rendu doit suivre le réglage de taille de police du 
 - **Graisse 400 par défaut** : c'est celle du texte courant et de l'horodatage. Les six autres
   jetons montent selon le tableau ci-dessus, sans dépasser 600 sauf `type-display`. La direction
   est sobre ; le texte ne prend pas de poids pour exister.
-- **Chiffres tabulaires** (`fontFeatures: [FontFeature.tabularFigures()]`) sur **le score du
+- **Chiffres tabulaires** (fonctionnalité OpenType `tnum`) sur **le score du
   header, le timer, les scores de liste et le tableau des scores**. Sans eux, un score qui passe de
   12 400 à 12 300 fait danser toute la ligne — un défaut particulièrement visible sur une valeur
   qui se met à jour en continu.
@@ -214,8 +214,8 @@ vert pomme `#97C425` sous une plaque à 88 %.
 
 **Conséquence, et c'est une règle dure : toute surface qui porte du texte au-dessus de la carte est
 opaque.** Le header (§7.1) et la plaque de la pile d'activité (§7.2.1) sont en `surface` plein,
-avec le contour de 1 dp du §1.3. **Aucun flou, nulle part** — un `BackdropFilter` au-dessus d'une
-surface Mapbox qui se repeint en continu est un coût de rendu permanent que le §3.3 refuse déjà
+avec le contour de 1 dp du §1.3. **Aucun flou, nulle part** — un flou d'arrière-plan au-dessus d'une
+carte qui se repeint en continu est un coût de rendu permanent que le §3.3 refuse déjà
 ailleurs (« effondre le rendu sur un téléphone bas de gamme »), et il ne rachète rien puisque le
 contraste sous-jacent reste incalculable. L'immersion est portée par le §2.3 — la carte court sous
 l'encoche et occupe tout le reste — pas par un chrome semi-transparent.
@@ -226,22 +226,22 @@ l'encoche et occupe tout le reste — pas par un chrome semi-transparent.
    **éclaircit**. Ce n'est pas une préférence : foncer un accent pâle en mode sombre le fait
    retomber dans la bande de clarté des couleurs joueur — mesuré à ΔE 11 à 12, sous le plancher
    de 15. La méthode est celle des *state layers* de Material 3, appliquée ici par nécessité.
-2. **La carte suit le mode.** Le style Mapbox Standard expose un `lightPreset` (`dawn` · `day` · `dusk` ·
-   `night`) sur l'import de style, **par le même appel de configuration que les libellés du §3.2**.
-   Le coût est donc nul : une propriété de plus à poser, pas un style à maintenir. En mode sombre,
-   `lightPreset: night` ; en mode clair, `day`. Détail et repli en §3.2.
+2. **La carte suit le mode.** En mode sombre, le fond de carte passe à ses couleurs sombres, au
+   changement de mode, sans recharger la carte ni changer de matériau. Le coût est nul : six
+   couleurs globales à poser, pas un second style. Détail en §3.2 ; mécanisme : ADR `client-06`
+   (lecture du mode) et `client-02` (shaders).
 
-   **L'accent de mode sombre garde néanmoins son seuil de ΔE 15.** La couche hexagones n'est pas
-   affectée par le `lightPreset` — elle porte les couleurs joueur, pleines, dans les deux modes.
+   **L'accent de mode sombre garde néanmoins son seuil de ΔE 15.** La couche hexagones ne suit pas
+   le mode — elle porte les couleurs joueur, pleines, dans les deux modes.
    Un bouton « Recentrer » flotte toujours au-dessus d'aplats colorés, quel que soit le fond
    dessous. Ce qui change est le fond neutre, pas les territoires.
 
-   **Ce que ça oblige à revalider, et qui est ouvert :** le rapport du validateur du §3.1 a été
-   calculé contre `#F1EDE2`, un fond **clair**. Sur un fond `night`, les quatre couleurs en `WARN`
-   de contraste cessent de l'être — ce sont les plus claires — et **ce sont les trois plus sombres
-   (`#BD3216`, `#007559`, `#773B95`) qui passent sous 3:1**. Le contour d'hexagone du §3.3 reste le
-   relief qui traite le cas, exactement comme en mode clair, mais **le rapport doit être rejoué sur
-   le fond sombre réel** avant la livraison du mode sombre. C'est inscrit au §15.2.
+   **Ce que ça a obligé à revalider :** le rapport du validateur du §3.1 a été
+   calculé contre `#F1EDE2`, un fond **clair**. Sur le sol sombre de la carte (`#191D1A`, §3.2),
+   les quatre couleurs en `WARN` de contraste cessent de l'être — ce sont les plus claires — et
+   **ce sont les trois plus sombres (`#BD3216`, `#007559`, `#773B95`) qui passent sous 3:1**,
+   de 2,3 à 3:1. Le contour d'hexagone du §3.3 reste le relief qui traite le cas, exactement comme
+   en mode clair : le rapport a été rejoué sur ce fond (étude 03 §2).
 3. **`danger` et `warning` ne servent jamais de couleur de remplissage sur la couche carte.**
    `#B3261E` est à **ΔE 3,1** du brique joueur `#BD3216` — pratiquement la même couleur. La
    collision est sans conséquence parce que ces deux jetons sont exclusivement des couleurs de
@@ -284,7 +284,7 @@ persistante en aura besoin, c'est cette règle qui s'applique, pas une nouvelle 
 | `motion-map` | 300 ms | Transition de couleur d'un hexagone capturé |
 | `motion-camera` | 600 ms | Recentrage, glissement vers la tuile d'un joueur |
 
-**Deux courbes, pas une.** `Curves.easeOutCubic` à **l'entrée**, `Curves.easeInCubic` à la
+**Deux courbes, pas une.** Une courbe *ease-out cubic* à **l'entrée**, *ease-in cubic* à la
 **sortie**, et **la sortie dure 75 % de l'entrée**. C'est ce qui fait qu'une interface paraît vive :
 un élément qui part aussi lentement qu'il arrive donne l'impression que l'application réfléchit.
 La règle remplace la courbe unique retenue initialement.
@@ -296,8 +296,8 @@ La règle remplace la courbe unique retenue initialement.
 retenue exclut le relief. Un composant qui réclamerait vraiment une profondeur d'appui ne dépasse
 pas **1 dp**.
 
-Toutes les durées passent à **0 ms** si `MediaQuery.disableAnimations` est vrai (réglage système
-d'accessibilité). Une animation ne porte jamais seule une information — chaque transition
+Toutes les durées passent à **0 ms** si le réglage système d'accessibilité coupe les animations (lu par le
+client, ADR `client-06`). Une animation ne porte jamais seule une information — chaque transition
 ci-dessous a un état final lisible à l'arrêt.
 
 **Aucune exception, hormis celle nommée ci-dessous.** Le réglage désactive les animations, il
@@ -341,29 +341,28 @@ code généré hors de cet alphabet serait insaisissable, puisque le champ le fi
 
 - Saisie en `type-mono`, affichage dans l'onglet Inviter en `type-mono-display`, **majuscules
   forcées** dans les deux cas.
-- **L'interlettrage est exprimé en `em`, jamais en dp** (`0,20 em`). Un `letterSpacing: 4` absolu
+- **L'interlettrage est exprimé en `em`, jamais en dp** (`0,20 em`). Un interlettrage absolu de 4 dp
   vaut un cinquième de la chasse à 20 dp et un dixième à 40 dp : le même jeton produirait deux
   respirations différentes selon l'endroit, ce qui est exactement ce qu'une échelle typographique
   sert à empêcher.
 - Le champ **filtre à la frappe** : tout caractère hors alphabet est ignoré silencieusement. Ne pas
   afficher d'erreur pour un caractère qu'on refuse déjà.
 - **Un seul champ**, pas six cases. Six cases coûtent un composant de plus, cassent le
-  collage depuis le presse-papiers et n'apportent rien qu'un `letterSpacing` ne donne.
+  collage depuis le presse-papiers et n'apportent rien que l'interlettrage ne donne.
 
 ### 1.8 Icônes — jeu retenu et inventaire
 
 Le §2.4 fait porter la sévérité d'un bandeau par le **glyphe** et non par la couleur : sans jeu
 d'icônes nommé, cette règle n'est pas applicable.
 
-**Jeu retenu : Phosphor, graisse `Regular`** (`phosphor_icons`, licence MIT).
+**Jeu retenu : Phosphor, graisse `Regular`** (police d'icônes embarquée, licence MIT, ADR `client-07`).
 
-Pourquoi celui-là plutôt que les `Icons.*` fournis par Flutter : l'identité « Relevé » est portée
+Pourquoi celui-là plutôt que les Material Icons : l'identité « Relevé » est portée
 **par le trait** — contour d'hexagone de 1 dp (§3.3), *backface hull* du marqueur (§3.4.1), contour
 de pastille de 1 dp (§3.4). Phosphor est un jeu à trait uniforme dont la graisse se règle, donc il
 parle la même langue que le reste de l'interface. Les Material Icons ont un trait plus épais et des
-raccords arrondis qui jurent avec un fond de carte topographique. Le coût est un paquet : la
-graisse employée est tree-shakée à la compilation, mais les cinq autres graisses que le paquet
-déclare restent embarquées — **2,58 Mo**, qu'un sous-ensemble embarqué supprimerait.
+raccords arrondis qui jurent avec un fond de carte topographique. Le coût est une police d'icônes
+embarquée, sous la garde de taille de l'ADR `client-01`.
 
 **Règles d'emploi.** Dessin à **24 dp**, zone tactile à **48 dp** (§1.4). Couleur héritée du
 contexte, jamais posée en dur. Une icône ne remplace jamais un libellé sur une action nommée ; elle
@@ -479,14 +478,14 @@ C'est ce budget qui impose la règle du §2.4 : **empiler trois bandeaux ramène
 
 ### 2.3 Safe areas
 
-- `SafeArea(top: true, bottom: true)` enveloppe **tout sauf la carte**. La carte occupe l'écran
+- La zone sûre (safe area) enveloppe **tout sauf la carte**. La carte occupe l'écran
   entier, y compris sous l'encoche — c'est ce qui donne l'impression d'immersion, et rien
   d'interactif n'y vit.
 - Les contrôles flottants sont positionnés **par rapport à la safe area**, jamais par rapport au
   bord physique.
-- Le rembourrage bas de toute feuille modale ajoute `MediaQuery.viewInsets.bottom` (clavier) **et**
-  `MediaQuery.padding.bottom` (barre de gestes). Un bouton « Confirmer » sous le clavier est le
-  défaut le plus fréquent des feuilles Flutter.
+- Le rembourrage bas de toute feuille modale ajoute la hauteur du clavier **et**
+  celle de la barre de gestes. Un bouton « Confirmer » sous le clavier est le
+  défaut le plus fréquent des feuilles modales.
 
 ### 2.4 Le composant Bandeau — unique, paramétré
 
@@ -618,7 +617,7 @@ d'ancrage replié** : une feuille est ouverte ou fermée, elle ne stationne jama
 nommée — « Créer une partie », « Rejoindre une partie », « Choisis ta couleur », le tableau des
 scores — **portent leur titre**, parce que le joueur y arrive par un bouton et doit retrouver ce
 qu'il a demandé. La feuille **Partie** (§7.4) n'en a pas : ses onglets se nomment eux-mêmes et son
-nom accessible passe par `Semantics`. Une barre qui ne ferait que répéter le nom du composant coûte
+nom accessible est porté par l'arbre d'accessibilité. Une barre qui ne ferait que répéter le nom du composant coûte
 48 dp de contenu pour zéro information.
 
 **Fermeture** : glissement vers le bas, tap sur le voile, bouton retour Android. Les trois doivent
@@ -710,52 +709,49 @@ entre deux parties empêche le joueur d'avoir « sa » couleur.
 
 ### 3.2 Style du fond de carte
 
-**Rôle.** Support du jeu. Style minimaliste sans texte, façon Pokémon Go (§7.2).
+**Rôle.** Support du jeu. Fond minimaliste sans texte, façon Pokémon Go (§7.2).
 
-**Décision :** **Mapbox Standard**, avec les libellés désactivés par configuration de style
-(`showPlaceLabels`, `showRoadLabels`, `showPointOfInterestLabels`, `showTransitLabels` à faux),
-et la couche hexagones insérée dans le **slot `bottom`**.
+**Décision :** un fond **sans éclairage, en couleurs globales**, en quatre surfaces — sol, eau,
+bâti, routes. Les parcs fondent dans le sol : leur vert heurte le vert pomme et l'émeraude. Ni bord
+de route, ni libellé. La couche hexagones est dessinée **sous les routes**, par l'ordre de rendu
+(mécanisme : ADR `client-02`, « Décision »).
 
-**Le mode sombre passe par le même canal.** Le style Standard expose
-`lightPreset`, propriété de configuration de l'import de style au même titre que les quatre
-`show*Labels` ci-dessus. Le client la pose à **`night`** quand le système est en mode sombre, à
-**`day`** sinon, et la remet à jour au changement de mode sans recharger le style. Le coût est
-d'une propriété, pas d'un style à maintenir.
+**En mode sombre, les couleurs globales passent à leur jeu sombre** (table ci-dessous), sans
+recharger la carte.
 
-**Repli si `lightPreset` n'est pas exposé côté Flutter** (à vérifier, §15.2) : le mode sombre
-n'habille que le chrome et la carte reste en `day`, exactement le comportement d'origine. Dégradé,
-jamais bloquant.
-
-**La couche hexagones ne suit pas le preset.** Elle porte les couleurs joueur, à opacité pleine,
+**La couche hexagones ne suit pas le mode.** Elle porte les couleurs joueur, à opacité pleine,
 identiques dans les deux modes (§3.1) — un territoire ne change pas de propriétaire parce qu'il
-fait nuit. Seuls le fond, les routes et l'eau s'assombrissent.
-
-Pourquoi pas un style personnalisé : il faudrait le maintenir. Pourquoi le slot plutôt qu'un
-identifiant de calque : le cadrage prévoit en §7.2 un identifiant de couche d'insertion en
-configuration, avec un repli si introuvable. **Un slot répond mieux au même besoin** — c'est un
-point d'ancrage nommé et stable, garanti par Mapbox à travers les mises à jour du style, là où un
-identifiant de calque interne peut disparaître silencieusement. Le repli prévu par le cadrage
-reste pertinent et devient : si le slot est refusé, insertion en haut de pile, et les routes
-passent alors sous les hexagones — dégradé mais jouable.
+fait nuit. Seuls le sol, l'eau, le bâti et les routes s'assombrissent.
 
 Hiérarchie visuelle voulue (`mapbox-cartography`) :
 
 | Rang | Élément | Traitement |
 |---|---|---|
-| 1 | Hexagones joueurs | Couleur franche, opaque |
-| 2 | Marqueur du joueur | Le seul élément en volume |
+| 1 | Territoires | Couleur franche, opaque : les hexagones au sol, et les toits des bâtiments d'une tuile possédée, coupés à la frontière de la tuile |
+| 2 | Marqueur du joueur | La seule chose vivante : il respire (§3.4.1) |
 | 3 | Routes et chemins | Formes uniquement, gris neutre, **au-dessus** des hexagones |
 | 4 | Eau | Bleu-gris désaturé, **jamais une teinte de la palette joueur** |
-| 5 | Bâti, usage du sol | Très faible contraste, quasi absent |
+| 5 | Bâti | En relief, plafonné vers 15 m ; murs neutres, toit neutre sur une tuile libre |
 
-Contrainte de style à vérifier au réglage : **aucune couleur du fond de carte ne doit tomber à
-moins de ΔE 15 d'une couleur joueur**. C'est le même plancher que le §3.1, appliqué au fond. La
-couleur de l'eau est le risque principal, face au cyan `#56C4CA` et au bleu `#3B6DF4`.
+Contrainte du fond : **aucune couleur du fond de carte ne doit tomber à moins de ΔE 15 d'une
+couleur joueur**. C'est le même plancher que le §3.1, appliqué au fond. La couleur de l'eau est le
+risque principal, face au cyan `#56C4CA` et au bleu `#3B6DF4`.
 
-**Cette vérification est à faire sur les deux presets.** `day` et `night` produisent deux fonds
-différents, donc deux jeux de distances aux dix couleurs joueur. Le preset `night` déplace le
-risque : l'eau sombre s'éloigne du cyan et du bleu, mais le fond de terre s'approche de l'émeraude
-`#007559` et de la prune `#773B95`.
+Couleurs du fond, par mode, et leur plus petite distance aux dix couleurs joueur :
+
+| Surface | Clair | Sombre | ΔE min. aux 10 joueurs, clair : normal / pire daltonisme | Sombre : idem |
+|---|---|---|---|---|
+| Sol | `#E9E7E1` | `#191D1A` | 19,8 / 13,4 | 28,9 / 22,3 |
+| Eau | `#DCE2E8` | `#10161C` | 17,7 / 11,7 | 30,8 / 25,5 |
+| Toit d'une tuile libre | `#E3E0D7` | `#232722` | 18,1 / 11,4 | 25,0 / 18,4 |
+| Mur | `#D9D5CA` | `#2E332D` | 15,6 / 8,3 | 20,6 / 14,1 |
+| Route | `#FFFFFF` | `#3C403C` | 26,1 / 20,5 | 16,2 / 10,3 |
+
+Un toit coloré prend exactement la couleur du joueur ; la ligne « Mur » vaut aussi entre un toit
+coloré et ses murs.
+
+**La contrainte est vérifiée pour les deux modes** (table ci-dessus) : le plancher de 15 tient pour
+chaque surface en vision normale, de 15,6 à 30,8.
 
 **États.** Normal : tel que décrit. Chargement : les tuiles Mapbox arrivent progressivement, comportement natif, rien à spécifier. Hors ligne : les tuiles en cache s'affichent, les zones non mises en cache restent au fond `surface-dim` — **la carte reste navigable, jamais bloquée** (§10.2). Erreur (jeton invalide, quota dépassé) : fond `surface-dim` + bandeau priorité 5. Vide, désactivé : sans objet.
 
@@ -763,21 +759,15 @@ risque : l'eau sombre s'éloigne du cyan et du bleu, mais le fond de terre s'app
 
 **Rôle.** Le territoire. C'est l'élément central du jeu (§4.1, §7.1, §7.2).
 
-**Implémentation retenue :** `GeoJsonSource` + `FillLayer` + `LineLayer` de contour, **pas des
-annotations**. Les annotations passent chaque entité par un gestionnaire, ce qui ne tient pas à
-l'échelle d'un viewport d'hexagones (`mapbox-flutter-patterns`). La couleur est pilotée par
-expression, sur une propriété de l'entité :
+**Implémentation retenue :** un maillage et un matériau par
+paquet de cellules, **pas un objet par tuile**. `color_id` passe par les sommets, et **une table
+globale porte les dix couleurs**, avec `outline` (§1.5) pour une donnée manquante (mécanisme :
+ADR `client-02`, « Décision »).
 
-```
-fill-color: ['match', ['get', 'color_id'],
-              1, '#E9878A', 2, '#BD3216', ... 10, '#EB31A5',
-              '#C7C3B5']          // défaut : `outline` (§1.5), pour une donnée manquante
-```
+Une seule table de couleurs, alimentée par la même source que le reste de l'interface — les
+pastilles de la liste des joueurs lisent la même table (DRY).
 
-Une seule expression, une seule table de couleurs, alimentée par la même source que le reste de
-l'interface — les pastilles de la liste des joueurs lisent la même table (DRY).
-
-**Le contour.** `LineLayer` distinct, largeur **1 dp**, couleur `on-surface` `#1A1D18` à **25 %**
+**Le contour.** Tracé par le shader de la couche, largeur **1 dp**, couleur `on-surface` `#1A1D18` à **25 %**
 — une seule source de vérité, celle du §1.5 — sur les
 mêmes entités. C'est le « relief » exigé par le §3.1. Il n'est **pas** dessiné entre deux tuiles
 du même propriétaire — le territoire d'un joueur se lit comme une masse, pas comme un quadrillage.
@@ -786,9 +776,9 @@ du même propriétaire — le territoire d'un joueur se lit comme une masse, pas
 
 | État | Rendu | Origine |
 |---|---|---|
-| **Normal** | Remplissage opaque (`fill-opacity: 1`), contour 25 % | §7.2 |
+| **Normal** | Remplissage opaque, contour 25 % | §7.2 |
 | **Hors ligne** | **Rendu normal**, opacité pleine. La coupure se dit par le bandeau (§2.4, priorités 6 et 7) et le header figé (§7.1) | §10 |
-| **Carte masquée** | La couche n'existe pas — aucun widget Mapbox n'est instancié. Voir §12.2 | §9.3 |
+| **Carte masquée** | La couche n'existe pas — la carte n'est pas instanciée. Voir §12.2 | §9.3 |
 
 La couche reste **opaque dans tous les états** : ni opacité réduite, ni désaturation. L'une comme
 l'autre rapprochent des couleurs joueur, et c'est précisément pendant une coupure qu'on regarde la
@@ -802,19 +792,17 @@ cellules parentes.
 
 - **La tuile prend la couleur du joueur en entier dès qu'il y entre**, depuis le neutre — ou
   depuis la couleur de l'ancien propriétaire —, en `motion-map`, sans remplissage radial.
-  *Implémentation : voir le repli du §15.2 si `fill-color-transition` n'est pas exposé côté
-  Flutter.*
 - **Pulsation du contour** : la largeur du contour de la seule tuile capturée passe de 1 à 3 dp
   puis revient, en 400 ms. Elle attire l'œil sans déplacer la caméra.
-- **Un retour haptique léger** (`HapticFeedback.lightImpact`). C'est le seul retour perçu quand le
+- **Un retour haptique léger.** C'est le seul retour perçu quand le
   téléphone est en poche et l'écran allumé dans la même seconde.
 - **Jamais sur un lot.** À la reprise du réseau, ou au rejeu d'un trajet, plusieurs dizaines de
   tuiles changent d'état d'un coup : elles apparaissent **sans animation**. On n'anime que la tuile
   courante, celle sur laquelle le joueur se trouve. Animer un lot produit un feu d'artifice
   illisible et effondre le rendu sur un téléphone bas de gamme.
 
-**États de la couche.** Vide : une partie neuve n'a aucune tuile — la couche existe, la source est
-un `FeatureCollection` vide, et la carte est simplement celle du monde. Aucun message ; le vide est
+**États de la couche.** Vide : une partie neuve n'a aucune tuile — la couche existe, la couche
+n'a aucune cellule, et la carte est simplement celle du monde. Aucun message ; le vide est
 l'état de départ normal et il est explicite par lui-même. Chargement : voir §13.2. Erreur de
 chargement : la couche conserve les dernières données connues et le bandeau réseau
 prend le relais — ne jamais vider la couche sur une erreur, on effacerait un territoire qui existe.
@@ -823,9 +811,9 @@ prend le relais — ne jamais vider la couche sur une erreur, on effacerait un t
 
 **Rôle.** Situer le joueur ; situer les autres uniquement via leur territoire (§5.2, §7.5).
 
-- **Le joueur** : `LocationPuck3D`, modèle glTF. Il **ne suit pas le cap** et tourne avec la
-  caméra quand la carte pivote. C'est le seul
-  élément en volume de toute l'interface — c'est ce qui en fait un jeu et pas une carte.
+- **Le joueur** : un **modèle en volume de la scène**, la capsule de l'identité. Il **ne suit pas le cap** et tourne
+  avec la caméra quand la carte pivote. Le décor est en volume mais muet : le marqueur est la
+  seule chose vivante, et c'est ce qui en fait un jeu et pas une carte.
   **Spécification complète du modèle en §3.4.1.**
 - **Les autres joueurs** : **il n'y a pas de pastille de position.** Le cadrage est net : aucune
   position n'est jamais diffusée (§7.5). Les **pastilles colorées** représentent un joueur **dans
@@ -877,9 +865,7 @@ le disque de contact (seconde rupture, et ancrage au sol). À 40 px, la silhouet
 et se distingue **à la forme avant même la couleur**.
 
 **Teinture.** Le modèle est teinté **par instance**, par remplacement de la couleur de base du
-matériau du bandeau. Cela lève par avance le risque signalé en §15.2 (« si le modèle n'est pas
-teintable, il faut 10 fichiers glTF ») : un seul fichier suffit, et le repli à 10 fichiers reste
-disponible si le SDK refuse la teinture d'instance.
+matériau du bandeau. Un seul fichier suffit.
 
 **Point d'ancrage pour la personnalisation post-MVP.** Le sommet de la capsule est **plat sur 6 px
 de diamètre** — imperceptible à l'œil, mais c'est une surface d'appui. Un accessoire futur
@@ -940,7 +926,7 @@ visible clavier ouvert ; bouton d'action collé au-dessus du clavier.
 |---|---|
 | Titre | « Choisis ton pseudo » — `type-title` |
 | Sous-titre | « Il sera visible par les autres joueurs. » — `type-body`, `on-surface-muted` |
-| Champ | 56 dp de haut, `radius-sm`, autofocus, `textCapitalization: none` |
+| Champ | 56 dp de haut, `radius-sm`, autofocus, sans majuscule automatique |
 | Compteur | *« 7 / 16 »* aligné à droite sous le champ, `type-caption` |
 | Bouton | « Continuer » — 56 dp, pleine largeur, désactivé tant que le pseudo n'est pas valide **et** disponible |
 
@@ -998,16 +984,16 @@ la zone du pouce**, là où l'ordre inverse repousserait « Rejoindre » hors d'
 
 **Le comportement au clavier.** L'Accueil est un **écran de fond** qui porte un champ de saisie en
 bande médiane, avec un curseur et un bouton d'action en dessous. Ce n'est pas une feuille modale,
-donc la règle `viewInsets.bottom` du §2.3 ne suffit pas — et un clavier Android occupe environ
+donc la règle du clavier du §2.3 ne suffit pas — et un clavier Android occupe environ
 300 dp sur les 800 de l'écran de référence.
 
 **Règle retenue : le contenu défile, il ne se réorganise pas.**
 
 | Aspect | Décision |
 |---|---|
-| Structure | Colonne unique dans un défilement, avec `resizeToAvoidBottomInset: true` |
+| Structure | Colonne unique dans un défilement, que le clavier raccourcit |
 | À l'ouverture du clavier | Le bloc **Rejoindre** est amené en vue, champ **et** bouton visibles ensemble — un champ visible dont le bouton ne l'est pas est le défaut du §2.3 |
-| Rembourrage bas | `MediaQuery.viewInsets.bottom` **et** `MediaQuery.padding.bottom`, comme au §2.3 |
+| Rembourrage bas | Hauteur du clavier **et** de la barre de gestes, comme au §2.3 |
 | Le bloc marque (signe, nom, accroche) | **Défile hors de l'écran.** Il est décoratif ; lui garder sa place volerait celle du champ |
 | Le bloc **Créer** | Reste en place dans le flux, atteignable par défilement clavier ouvert. **Il ne remonte pas** au-dessus du clavier : deux actions concurrentes à portée du pouce pendant une saisie, c'est une erreur de tap |
 | À la fermeture du clavier | Retour à la disposition de repos, sans saut : `motion-base` |
@@ -1125,7 +1111,7 @@ grille est en bande basse ; le bouton de validation sous elle.
 |---|---|
 | Disponible | Disque plein, contour 1 dp à 25 % |
 | **Sélectionnée** | Contour 3 dp `on-surface` **+ coche** au centre — jamais la couleur seule |
-| **Prise** | Disque à 30 % d'opacité, **barré d'une diagonale**, non tappable, `Semantics(enabled: false)` |
+| **Prise** | Disque à 30 % d'opacité, **barré d'une diagonale**, non tappable, annoncée comme désactivée |
 | Chargement | Indicateur (§13.2) pendant la lecture des couleurs libres |
 | Erreur | « Les couleurs disponibles ne sont pas arrivées. » + « Réessayer » |
 
@@ -1269,7 +1255,7 @@ flottant au-dessus de la carte.
 des surfaces de contenu. En pilule, elles se lisaient comme des jetons flottants sans rapport avec
 le bandeau (§2.4) qui apparaît juste dessous, et qui est en `radius-md` : deux vocabulaires de
 forme empilés à 8 dp d'écart sur le même bord d'écran. **Aucune transparence, aucun flou** : les contrastes du §1.5 ne
-valent que sur fond opaque, et un `BackdropFilter` au-dessus d'une surface Mapbox se repeint en
+valent que sur fond opaque, et un flou d'arrière-plan au-dessus d'une carte se repeint en
 continu. Marge de 16 dp par rapport aux bords et à la safe area haute.
 
 **Chaque puce épouse son contenu, donc rien ne dérive.** C'est la raison de fond, et elle interdit
@@ -1313,10 +1299,9 @@ réduction** : le §2.2 ne décompte plus le header de la hauteur disponible, et
 
 **Les deux puces ne portent aucune cible tactile.** Elles sont **entièrement inertes** : de
 l'information à lire, rien à toucher, et elles ne se réclament d'aucune des deux exceptions que le
-§1.4 accorde à cette bande. Elles sont donc en `IgnorePointer` — le glissement de carte les
+§1.4 accorde à cette bande. Elles sont donc transparentes au toucher — le glissement de carte les
 traverse — **et elles restent dans l'arbre
-d'accessibilité**, avec un `Semantics`
-explicite posé en dehors de l'`IgnorePointer`. L'accès aux Paramètres passe par la barre d'onglets
+d'accessibilité**, avec un nom accessible explicite. L'accès aux Paramètres passe par la barre d'onglets
 de la feuille Partie (§7.4).
 
 **Le score vivant — traitement (§4.1).** Le cadrage exige que l'interface montre que le score est
@@ -1373,7 +1358,7 @@ pendant un mois n'informe personne et empêche l'écran de se mettre en veille d
 
 Le §1.2 exige de suivre le réglage système jusqu'à **200 %** sans troncature.
 
-**La largeur, mesurée.** Sur l'écran de référence de 360 dp, à `textScaler` 1,0, la pastille de
+**La largeur, mesurée.** Sur l'écran de référence de 360 dp, à l'échelle de texte 1,0, la pastille de
 delta étant une **surimpression** qui ne consomme aucune largeur :
 
 | Élément | Largeur |
@@ -1396,7 +1381,7 @@ aussi. Cela fait **220 dp de texte pour 28 dp d'écart**, soit un contact à par
 
 Règle de repli :
 
-| `MediaQuery.textScaler` | Rendu | Hauteur occupée |
+| Échelle de texte | Rendu | Hauteur occupée |
 |---|---|---|
 | **≤ 1,1** | **Deux puces côte à côte**, telles que décrites ci-dessus | **40 dp** |
 | **> 1,1** | **Les puces s'empilent.** La puce timer passe **sous** la puce score, ancrée au même bord gauche, `space-2` entre les deux. Chacune continue d'épouser son contenu | **88 dp** |
@@ -1413,7 +1398,7 @@ comme un bloc unique — et le bord gauche est celui du sens de lecture.
 
 **Trois choses que ce repli refuse de faire, et pourquoi.**
 
-1. **Aucun `FittedBox`, aucune réduction de taille.** Rapetisser le texte pour le faire entrer
+1. **Aucune mise à l'échelle, aucune réduction de taille.** Rapetisser le texte pour le faire entrer
    annule le réglage d'accessibilité que l'utilisateur a délibérément posé, et franchit le plancher
    de 12 dp du §1.2. C'est la solution la plus simple à coder et la seule qui soit inacceptable.
 2. **Les unités « hex » et « pts » ne disparaissent pas.** Elles portent la pédagogie du §7.1 —
@@ -1456,7 +1441,7 @@ physiquement. Le besoin est réel et il est déjà enregistré : le cadrage §7.
 
 **Il est laissé vide volontairement, et pas par oubli.** Ajouter un tap sur la carte demande de
 trancher ce qu'il ouvre, ce qu'il affiche pour une tuile neutre, et comment il coexiste avec le
-double-tap de zoom de Mapbox — trois décisions pour une fonction dont le §2 du cadrage dit qu'elle
+double-tap de zoom de la carte — trois décisions pour une fonction dont le §7.6 du cadrage dit qu'elle
 n'est pas nécessaire pour jouer. **Aucun geste de tap n'est donc réservé sur la couche hexagones**,
 et le jour venu il n'y aura rien à défaire.
 
@@ -1499,14 +1484,14 @@ aujourd'hui, elle doit se payer aujourd'hui.
 **Le geste — la décision qui rend la chose possible.**
 
 - **La ligne est une cible de tap uniquement**, hauteur tactile 48 dp (§1.4 autorise
-  explicitement l'extension de la zone autour du dessin). Elle déclare `onTap` et **rien d'autre** :
+  explicitement l'extension de la zone autour du dessin). Elle ne reconnaît que le tap, et **rien d'autre** :
   un glissement qui démarre dessus est gagné par le reconnaisseur de la carte, exactement comme
   entre le bouton d'action « Partie » et la carte. C'est ce qui permet à une surcouche permanente
   de coexister avec la règle du §7.2, là où un contrôle ordinaire l'aurait cassée.
 - **La pile est un seul nœud d'accessibilité.** Elle est **la seule surface d'activité permanente
   du jeu**, et un joueur utilisant un lecteur d'écran doit l'entendre. **La règle est explicite et
-  vérifiable :** la ligne est annoncée sous un `Semantics(container: true,
-  label: 'Activité récente')`, avec son texte et son action de tap. Un test d'accessibilité couvre
+  vérifiable :** la ligne est annoncée comme un seul nœud,
+  « Activité récente », avec son texte et son action de tap. Un test d'accessibilité couvre
   ce point, il ne se vérifie pas à l'œil.
 - **Tap → la modale « Activité »**, qui porte la liste complète (§7.2.2).
 
@@ -1519,7 +1504,7 @@ aujourd'hui, elle doit se payer aujourd'hui.
 | Aucune entrée dans la partie | **La pile n'existe pas.** Aucun état vide sur la carte : le vide se dit dans la modale, pas sur le jeu |
 | Feuille Partie ouverte | La pile est **masquée** — elle serait derrière le voile |
 | Bandeau affiché (§2.4) | La pile est **inchangée** : le bandeau est en haut, elle est en bas |
-| `MediaQuery.disableAnimations` | Les entrées apparaissent sans transition, la pile reste |
+| Animations coupées par le système | Les entrées apparaissent sans transition, la pile reste |
 
 **États.** Normal : ci-dessus. Vide : absente. Chargement : absente — on n'affiche pas d'indicateur
 sur la carte. Erreur : absente, et la modale porte le message ; une surcouche de carte n'est pas un
@@ -1646,7 +1631,7 @@ consulte à froid** — qui joue, et comment inviter.
 - **Pas de barre de titre.** La feuille glisse depuis l'écran de jeu, ses deux onglets se nomment
   eux-mêmes, et un bandeau qui ne ferait que se nommer coûterait **48 dp de contenu** dans un
   panneau dont la fonction est de **lire des listes** — à mi-hauteur, 5,6 lignes visibles au lieu
-  de 6,3. Son nom accessible est porté par `Semantics(label: 'Partie')`, jamais par des pixels.
+  de 6,3. Son nom accessible est « Partie », porté par l'arbre d'accessibilité, jamais par des pixels.
   **C'est propre à cette feuille** : les autres — Créer, Rejoindre, Choix de couleur, Tableau des
   scores — portent leur titre, parce qu'on y arrive par un bouton nommé (§2.5).
 - **Le code de partie ne vit qu'à un seul endroit, l'onglet Inviter.** Le répéter dans un en-tête
@@ -1775,7 +1760,7 @@ textes :
 
 **Textes.** « Donne ce code à tes amis pour qu'ils rejoignent la partie. » · « Le code reste valide
 pendant toute la partie. » (§6 : on peut rejoindre en cours). Après copie : *« Code copié »* en
-`SnackBar` de 2 s.
+message bref de 2 s.
 
 **Le texte partagé.** C'est, au MVP, **le seul vecteur d'acquisition du jeu** : sans QR ni lien
 profond (§6), tout nouveau joueur arrive par ce message. Il doit donc nommer le jeu, donner le code, et dire où l'installer — un
@@ -1847,7 +1832,7 @@ le joueur ignore qu'il peut rejoindre, et le message ressemble à une suppressio
 
 **Après confirmation :** la modale Paramètres et l'écran Jeu se ferment **immédiatement**, route
 vers le Menu. Le créneau de partie active se libère tout de suite ; la neutralisation continue en
-tâche de fond (§4.4). Aucun écran d'attente : le joueur attendrait sans comprendre. Un `SnackBar`
+tâche de fond (§4.4). Aucun écran d'attente : le joueur attendrait sans comprendre. Un message bref
 de 4 s sur le Menu : *« Tu as quitté la partie. »*
 
 ### 7.5 États de l'écran Jeu — synthèse
@@ -1953,7 +1938,7 @@ Permissions.
 | Tout accordé | « Permissions » · sous-titre « Tout est autorisé. » · **aucune pastille** |
 | Un niveau manquant | Pastille d'alerte 8 dp `warning` sur l'icône · sous-titre nommant le manque : *« Localisation en arrière-plan non autorisée »*, *« Notifications non autorisées »* |
 | Plusieurs manquants | Sous-titre : *« 2 autorisations manquantes »* |
-| Tap | Ouvre l'écran des réglages système de l'app (`AppSettings`), jamais une boîte de dialogue de l'app |
+| Tap | Ouvre l'écran des réglages système de l'app, jamais une boîte de dialogue de l'app |
 
 ### 8.2 Historique des parties — hors MVP
 
@@ -2176,7 +2161,7 @@ pousserait le joueur à garder l'app ouverte, vidant sa batterie pour rien.
 
 ### 12.2 L'état « carte masquée » — décision (§15, point 8)
 
-**Aucun widget Mapbox n'est instancié.** L'écran affiche :
+**La carte n'est pas instanciée.** L'écran affiche :
 
 - Un fond `surface-dim` uni, avec un motif d'hexagones très pâle (`outline` à 20 %) — assez pour
   que l'écran ait une identité, assez peu pour qu'on ne le confonde pas avec une carte.
@@ -2195,8 +2180,8 @@ Deux raisons de ne pas instancier la carte plutôt que de la masquer derrière u
 1. Une carte sous un voile continue de charger des tuiles et **consomme du quota MAU Mapbox** —
    le risque financier n°1 du projet (§13.10). Un joueur qui ne peut pas jouer ne doit rien coûter.
 2. Le retour de permission doit faire **réapparaître la carte automatiquement, sans quitter et
-   rouvrir l'app** (§9.3). Instancier proprement à ce moment-là est plus fiable que de réveiller un
-   widget resté en vie derrière un voile pendant des heures.
+   rouvrir l'app** (§9.3). Instancier proprement à ce moment-là est plus fiable que de réveiller une
+   carte restée en vie derrière un voile pendant des heures.
 
 **Transition de retour.** À la réévaluation qui détecte l'autorisation, la carte est instanciée et
 apparaît en fondu (`motion-base`), la caméra déjà en suivi sur la position. Aucun message de
@@ -2296,15 +2281,15 @@ retrouver où une décision est spécifiée.
 | 2 | Participants : modale ou panneau glissant | **Panneau glissant**, onglet « Joueurs » | §7.4 |
 | 3 | Flux d'activité : modale ou panneau | **Ni l'un ni l'autre** — pile d'une ligne en bas à gauche de la carte, tappable, plus une modale au tap | §7.2.1, §7.2.2 |
 | 4 | Dessin des motifs `pattern_id` | Recette de rendu spécifiée, **rien livré au MVP** | §15.2 |
-| 5 | Style Mapbox de base | **Mapbox Standard**, libellés désactivés, slot `bottom` | §3.2 |
+| 5 | Fond de carte | **Sans éclairage, couleurs globales**, quatre surfaces, sans libellé, hexagones sous les routes | §3.2 |
 | 6 | Traitement visuel de la variation de score | Tuiles avant points · symétrie hausse/baisse · pastille de delta · bilan de retour | §7.1 |
 | 7 | Rendu de l'agrégation au dézoom | **Sans objet au MVP** — la partie arrive entière, sans agrégation | §3.3 |
-| 8 | Rendu de l'état « carte masquée » | Aucun widget Mapbox instancié | §12.2 |
+| 8 | Rendu de l'état « carte masquée » | Carte non instanciée | §12.2 |
 | 9 | Animation de capture d'un hexagone | Tuile entière colorée en 300 ms + pulsation de contour + haptique, **jamais sur un lot** | §3.3 |
 | 10 | Réapparition des écrans d'entrée en partie | **Une seule modale, la sécurité, une fois par compte.** La mention de visibilité est retirée de l'interface et portée par les documents juridiques | §6, §6.1 |
 | 11 | **Retour visuel du plafond de 25 km/h** | Bandeau réactif partagé avec le verrou de vol | §7.3 |
 | 12 | **Jeu d'icônes** | **Phosphor `Regular`**, 24 dp de dessin, 48 dp de cible ; trois silhouettes de sévérité non substituables | §1.8 |
-| 13 | **Le mode sombre habille-t-il la carte ?** | **Oui** — `lightPreset: night` sur le style Standard, même canal de configuration que les libellés | §1.5, §3.2, §15.2 |
+| 13 | **Le mode sombre habille-t-il la carte ?** | **Oui** — le fond passe à ses couleurs sombres ; la couche hexagones garde les siennes | §1.5, §3.2 |
 | 14 | **Comportement au clavier de l'écran Accueil** | Défilement, le bloc marque sort de l'écran, le bloc Créer ne remonte pas | §5 |
 | 15 | **Course sur la couleur choisie** | La feuille reste ouverte, la pastille bascule en « Prise », aucune sélection à la place du joueur | §5.3 |
 | 16 | **Texte du message de partage** *(seul vecteur d'acquisition au MVP)* | Trois lignes : code en gras, phrase de présentation, lien Play Store | §7.4 |
@@ -2318,29 +2303,33 @@ Le cadrage impose de signaler ce qui n'est pas réalisable plutôt que de le sp�
 
 ### 15.1 Confirmé
 
+Par deux essais sur émulateur Android, le 4 décembre 2026 : la carte (essai 1), puis la capture
+app fermée (essai 2).
+
 | Élément | Base |
 |---|---|
-| `GeoJsonSource` + `FillLayer` / `LineLayer` pour la couche hexagones | `mapbox-flutter-patterns` — recommandation explicite au-delà de quelques centaines d'entités |
-| Coloration par expression `['match', ['get', 'color_id'], …]` | Spécification de style Mapbox, expressions supportées par le SDK Flutter |
-| `flyTo` avec durée, pour le glissement vers la tuile d'un joueur | `mapbox-flutter-patterns` |
-| Puck de position et orientation par cap | `mapbox-flutter-patterns` |
+| Rues réelles en maillages, hexagones sous les routes | Essai 1 |
+| Jeton changé à chaud : invalide, il coupe les tuiles ; le suivant les rétablit | Essai 1 |
+| Focus du lecteur d'écran, taille de police système à 200 % appliquée à chaud | Essai 1 |
+| Capture app fermée, `isMock` lu sur chaque position | Essai 2 |
 | Notification permanente de service de premier plan, texte modifiable | Android standard |
 
 ### 15.2 À vérifier au démarrage de l'implémentation
 
-Chacun de ces points a un repli spécifié, donc **aucun ne bloque la conception**. Ils sont à lever
-avant d'écrire l'écran de jeu, pas avant de valider ce document.
+Ces points se vérifient **sur un vrai téléphone** : c'est la réserve qui reste aux ADR client
+(`documents/adr/LISEZMOI.md`). Trois replis restent **à arrêter au vu de cet essai** ; aucun point
+ne bloque la conception. Ils sont à lever avant d'écrire l'écran de jeu, pas avant de valider ce
+document.
 
 | Point | Risque | Repli |
 |---|---|---|
-| **Slot `bottom`** et désactivation des libellés du style Standard depuis Flutter | L'insertion sous les routes est la décision §7.2 | Style personnalisé sans libellés + insertion par identifiant de calque, avec le repli déjà prévu au §7.2 |
-| **`LocationPuck3D` et la coloration du modèle** | Le marqueur doit porter la couleur du joueur. Si le modèle n'est pas teintable, il faut 10 fichiers glTF | 10 fichiers glTF, ou repli sur un puck 2D teinté — dégradation acceptable, le marqueur reste identifiable |
-| **Distinction glissement / pincement** dans les rappels de geste du `MapWidget` | Toute la machine à deux états de la caméra (§7.3) en dépend | Seuil de 24 dp sur un seul pointeur (§7.2) ; si le SDK ne donne pas le nombre de pointeurs, détection au niveau Flutter par-dessus le widget |
-| **Transitions de propriété de peinture** (`fill-color-transition`) exposées côté Flutter | L'animation de capture (§3.3) | Couche éphémère dédiée à la tuile capturée, animée depuis Dart par un `Ticker` — garanti faisable, coût : une source et une couche de plus |
-| **Motifs `fill-pattern`** | Le passage à 50 joueurs (§5.2) | Second `FillLayer` de motif au-dessus du calque de couleur, alimenté par la même source, `fill-pattern` piloté par `['get', 'pattern_id']` et 5 images monochromes à fond transparent. **Rien n'est livré au MVP** (§15.3) |
-| **`lightPreset` du style Standard** exposé côté Flutter | Le mode sombre de la carte (§1.5 règle 2, §3.2) | Le mode sombre n'habille que le chrome et la carte reste en `day` — le comportement d'origine. Dégradé, jamais bloquant |
-| **Métriques réelles de Roboto pour la ligne du header** | Le seuil de repli à `textScaler` 1,1 (§7.1) est calculé sur des largeurs estimées, avec 12 dp de marge | Mesurer la ligne à 1,0 sur l'écran de référence ; si elle déborde, le seuil descend, ou les unités « hex » et « pts » passent en `type-caption` plus étroit. **Jamais de `FittedBox`** (§7.1) |
-| **Annonce de la pile d'activité par le lecteur d'écran** | `IgnorePointer` peut retirer la pile de l'arbre sémantique selon la version de Flutter (§7.2.1) | Envelopper la pile dans un `Semantics` explicite en dehors de l'`IgnorePointer`. Test d'accessibilité obligatoire, le point ne se vérifie pas à l'œil |
+| **Position monde dans le shader du bâti**, et calage de la texture de propriété à chaque changement de vue | Toits à la couleur du territoire (§3.2) | **À arrêter au vu de l'essai.** Candidat : bâti neutre, plafonné vers 4 m ; le territoire se lit sur les hexagones au sol |
+| **Temps de trame à 3 000 hexagones**, MSAA compris | La couche hexagones (§3.3), au seuil de 33 ms par image au 95e centile | **À arrêter au vu de l'essai** |
+| **Batterie, avec et sans respiration du marqueur** | La respiration (§3.4.1), l'autonomie (cadrage §9.1) | La respiration est retirée la première (étude 03 §1) |
+| **Lecteur d'écran** : texte prononcé, double tap, focus dans une modale | Pile (§7.2.1), puces (§7.1), feuilles (§2.5) | **À arrêter au vu de l'essai.** Test d'accessibilité obligatoire, le point ne se vérifie pas à l'œil |
+| **Mise en page à 200 %**, et métriques réelles de Roboto pour la ligne du header | Le seuil de repli à 1,1 (§7.1), calculé sur des largeurs estimées, tout près du contact (≈ 1,12) | Mesurer la ligne à 1,0 ; si elle déborde, le seuil descend. **Jamais de mise à l'échelle** (§7.1) |
+| **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
+| **Motifs `pattern_id`** | Le passage à 50 joueurs (cadrage §5.2) | **Rien n'est livré au MVP** (§15.3) |
 
 ### 15.3 Recette de rendu des motifs — pour plus tard, pas pour le MVP
 
