@@ -227,8 +227,8 @@ l'encoche et occupe tout le reste — pas par un chrome semi-transparent.
    retomber dans la bande de clarté des couleurs joueur — mesuré à ΔE 11 à 12, sous le plancher
    de 15. La méthode est celle des *state layers* de Material 3, appliquée ici par nécessité.
 2. **La carte suit le mode.** En mode sombre, le fond de carte passe à ses couleurs sombres, au
-   changement de mode, sans recharger la carte ni changer de matériau. Le coût est nul : six
-   couleurs globales à poser, pas un second style. Détail en §3.2 ; mécanisme : ADR `client-06`
+   changement de mode, sans recharger la carte ni changer de matériau. Le coût est nul : les
+   couleurs globales du §3.2 à poser, pas un second style. Détail en §3.2 ; mécanisme : ADR `client-06`
    (lecture du mode) et `client-02` (shaders).
 
    **L'accent de mode sombre garde néanmoins son seuil de ΔE 15.** La couche hexagones ne suit pas
@@ -236,12 +236,13 @@ l'encoche et occupe tout le reste — pas par un chrome semi-transparent.
    Un bouton « Recentrer » flotte toujours au-dessus d'aplats colorés, quel que soit le fond
    dessous. Ce qui change est le fond neutre, pas les territoires.
 
-   **Ce que ça a obligé à revalider :** le rapport du validateur du §3.1 a été
+   **Ce que ça oblige à revalider, et qui reste ouvert :** le rapport du validateur du §3.1 a été
    calculé contre `#F1EDE2`, un fond **clair**. Sur le sol sombre de la carte (`#191D1A`, §3.2),
    les quatre couleurs en `WARN` de contraste cessent de l'être — ce sont les plus claires — et
    **ce sont les trois plus sombres (`#BD3216`, `#007559`, `#773B95`) qui passent sous 3:1**,
-   de 2,3 à 3:1. Le contour d'hexagone du §3.3 reste le relief qui traite le cas, exactement comme
-   en mode clair : le rapport a été rejoué sur ce fond (étude 03 §2).
+   de 2,3 à 3:1. Le contour d'hexagone du §3.3 reste le relief qui traite le cas, comme en mode
+   clair. Rejoué sur ce fond (étude 03 §2), le rapport y demande le contour `#EDEAE0` à **30 %**,
+   quand le §3.3 dit 25 % : l'écart reste à trancher.
 3. **`danger` et `warning` ne servent jamais de couleur de remplissage sur la couche carte.**
    `#B3261E` est à **ΔE 3,1** du brique joueur `#BD3216` — pratiquement la même couleur. La
    collision est sans conséquence parce que ces deux jetons sont exclusivement des couleurs de
@@ -727,11 +728,11 @@ Hiérarchie visuelle voulue (`mapbox-cartography`) :
 
 | Rang | Élément | Traitement |
 |---|---|---|
-| 1 | Territoires | Couleur franche, opaque : les hexagones au sol, et les toits des bâtiments d'une tuile possédée, coupés à la frontière de la tuile |
+| 1 | Territoires | Couleur franche, opaque : les hexagones au sol, et les toits des bâtiments d'une tuile possédée, coupés à la frontière de la tuile — faisabilité à l'essai (§15.2) |
 | 2 | Marqueur du joueur | La seule chose vivante : il respire (§3.4.1) |
 | 3 | Routes et chemins | Formes uniquement, gris neutre, **au-dessus** des hexagones |
 | 4 | Eau | Bleu-gris désaturé, **jamais une teinte de la palette joueur** |
-| 5 | Bâti | En relief, plafonné vers 15 m ; murs neutres, toit neutre sur une tuile libre |
+| 5 | Bâti | En relief, plafonné vers 15 m ; murs neutres, toit neutre sur une tuile libre — faisabilité à l'essai (§15.2) |
 
 Contrainte du fond : **aucune couleur du fond de carte ne doit tomber à moins de ΔE 15 d'une
 couleur joueur**. C'est le même plancher que le §3.1, appliqué au fond. La couleur de l'eau est le

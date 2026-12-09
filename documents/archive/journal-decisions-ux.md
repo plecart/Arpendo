@@ -906,7 +906,7 @@ l'ADR qui porte le mécanisme.
 | Hexagones en maillages par paquet de cellules, contour tracé par le shader (§3.3) | Étude 03 §1 : plus de `FillLayer` ni de `LineLayer` |
 | Marqueur : un modèle de la scène, la seule chose vivante (§3.4, §3.4.1) | Plus de `LocationPuck3D` ; la teinture par instance ne dépend plus d'un SDK |
 | Roboto embarquée, Phosphor en police d'icônes (§1.2, §1.8 ; identité §1.3, §3) | Étude 03 §3, ADR `client-07` |
-| Rejeu du validateur en sombre : fait (§1.5 ; identité §1.4) | L'étude 03 §2 a mesuré le sol sombre `#191D1A` : les trois couleurs les plus sombres y tombent de 2,3 à 3:1 (inventaire S24.2) |
+| Rejeu du validateur en sombre : fait ; l'écart de contour qu'il révèle reste ouvert (§1.5 ; identité §1.4) | L'étude 03 §2 a mesuré le sol sombre `#191D1A` : les trois couleurs les plus sombres y tombent de 2,3 à 3:1, et elle demande le contour `#EDEAE0` à 30 % ; le §3.3 dit 25 %. Trancher la valeur n'est pas une ligne Unity ou Mapbox : l'écart est écrit ouvert, pas fermé (relecture de la PR #150) |
 | Faisabilité (§15) réécrite à partir des deux essais du 4 décembre ; trois replis du §15.2 « à arrêter au vu de l'essai » | Réponse du mainteneur, 9 décembre : l'essai sur son téléphone mesure justement ces trois points, les arrêter avant revenait à les choisir à l'aveugle. Candidat écrit pour les toits : le premier curseur de l'étude 03, bâti neutre plafonné vers 4 m |
 
 **L'audit préalable.** `/audit-spec-ui` a relevé 74 constats sur les sections touchées : 5 tombent

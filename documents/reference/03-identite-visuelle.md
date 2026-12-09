@@ -237,7 +237,7 @@ valide.**
 | `warning` | `#F5C77E` | 10,73:1 sur `surface` |
 
 > **La carte suit le mode.** En mode sombre, le fond de carte passe à ses couleurs sombres
-> (`02-specification-ux.md` §3.2). Le coût est de six couleurs globales, pas d'un second style — et
+> (`02-specification-ux.md` §3.2). Le coût est de quelques couleurs globales, pas d'un second style — et
 > un jeu de marche joué le soir afficherait sans cela une carte blanche plein écran sous un chrome
 > sombre, c'est-à-dire l'exact cas d'usage où le mode sombre sert.
 >
@@ -249,7 +249,8 @@ valide.**
 > rejoué sur le sol sombre (étude 03 §2).** Sur le sol sombre de la carte (`#191D1A`), les quatre
 > couleurs en `WARN` de contraste cessent de l'être — ce sont les plus claires — et ce sont les
 > trois plus sombres (`#BD3216`, `#007559`, `#773B95`) qui passent sous 3:1. Le contour d'hexagone
-> reste le relief qui traite le cas.
+> reste le relief qui traite le cas ; le rapport rejoué le demande en `#EDEAE0` à 30 %, quand la spec
+> §3.3 dit 25 % : l'écart reste à trancher.
 
 ### 1.5 Logotype et icône d'app
 
@@ -603,7 +604,7 @@ Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.14.
 | § | Modification |
 |---|---|
 | **§1.3** (miroir : spec §1.2) | Roboto n'est plus la police système à 0 octet : elle est **embarquée** (Apache 2.0). La famille et son traitement ne changent pas |
-| **§1.4** (miroir : spec §1.5) | Le mode sombre de la carte ne passe plus par le `lightPreset` du style Standard : le fond passe à ses **couleurs sombres**. Le rapport du validateur a été rejoué sur le sol sombre (étude 03 §2) |
+| **§1.4** (miroir : spec §1.5) | Le mode sombre de la carte ne passe plus par le `lightPreset` du style Standard : le fond passe à ses **couleurs sombres**. Le rapport du validateur a été rejoué sur le sol sombre (étude 03 §2) ; il demande le contour à 30 %, contre 25 % à la spec §3.3, écart ouvert |
 | **§3** | « Zéro octet d'APK » devient « une police embarquée » |
 
 ---
