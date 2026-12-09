@@ -36,8 +36,8 @@
 | Identifiant de package | **`com.arpendo.game`** — définitif sur Google Play, jamais modifiable après la première publication |
 | Vérification marque | TMview, 30 août 2026 : **aucune marque « Arpendo » n'existe.** Six enregistrements voisins, dont **trois vivants sous deux noms** — « Carpendo » (Sellbee GmbH, EUIPO + Royaume-Uni, **classe 35 seule**) et « Harpendore » (UK00003105925, **classes 9 et 41 comprises**). Aucun n'est identique ; seul « Harpendore » couvre nos classes, et seulement au Royaume-Uni. Non bloquant. À réévaluer avant tout dépôt réel |
 | Dépôt de marque | Non fait, non urgent (~190 € INPI 1 classe, ~850 € EUIPO). Classes pertinentes : 9 (logiciels) et 41 (jeux) |
-| **Identité visuelle** | **Direction « Relevé », retenue le 13 août 2026.** Accent `#123D1E` (vert forêt), typographie Roboto (0 octet d'APK), signe = courbes de niveau refermées sur un hexagone. Produite dans `03-identite-visuelle.md`, intégrée dans `02-specification-ux.md` §1.2, §1.5, §1.6, §3.4.1 et §4 |
-| **Cible Android** | **Android 8.0 (API 26) minimum** — `minSdk = 26` dans `app/android/app/build.gradle.kts`. Décidé le 26 août 2026 (#50) : un seul adaptive icon vectoriel, aucun `mipmap` PNG ; aucune dépendance n'exige davantage |
+| **Identité visuelle** | **Direction « Relevé », retenue le 13 août 2026.** Accent `#123D1E` (vert forêt), typographie Roboto (embarquée, Apache 2.0), signe = courbes de niveau refermées sur un hexagone. Produite dans `03-identite-visuelle.md`, intégrée dans `02-specification-ux.md` §1.2, §1.5, §1.6, §3.4.1 et §4 |
+| **Cible Android** | **Android 8.0 (API 26) minimum** — `minSdk` 26, posé par le script de réglages d'Unity et par les `build.gradle` des bibliothèques Android du client (ADR `client-01`). Décidé le 26 août 2026 (#50) : un seul adaptive icon vectoriel, aucun `mipmap` PNG ; aucune dépendance n'exige davantage |
 
 L'accroche est une chaîne traduisible : elle vit dans le fichier de ressources, jamais en dur.
 Elle sert à trois endroits : fiche Play Store, écran de connexion, partage de lien (post-MVP).
@@ -344,7 +344,7 @@ l'app, sinon elle devient une nuisance quotidienne sur une partie longue.
 uniquement. **Aucun libellé, aucun nom de rue.**
 
 **Les hexagones sont insérés comme un calque SOUS les couches de routes et de chemins**
-(insertion à une position précise dans la pile de style Mapbox — pas de transparence).
+(par l'ordre de rendu des maillages — pas de transparence).
 
 Conséquences :
 
@@ -357,24 +357,20 @@ Conséquences :
 - **L'opacité de 60 % hors ligne est retirée.** Elle rapproche l'ocre et l'émeraude à ΔE 6,1 sur
   sol clair. La coupure se dit par le bandeau et le header figé (§10.1).
 
-> ⚠️ **Point d'implémentation :** l'identifiant de la couche d'insertion dépend du style Mapbox
-> retenu. Il doit être un **paramètre de configuration**, jamais une valeur en dur — un changement
-> de style casserait l'empilement. Prévoir un **repli propre** (insertion en haut de pile) si
-> l'identifiant est introuvable.
-
 > ⚠️ **Contrainte de réglage du fond de carte — ajoutée le 13 août 2026.**
 > **Aucune couleur du fond de carte ne doit tomber à moins de ΔE 15 d'une couleur joueur**
 > (OKLab ×100, vision normale). C'est le même plancher que celui de la palette joueur, appliqué au
 > décor. **La couleur de l'eau est le risque principal**, face au cyan `#56C4CA` et au bleu
 > `#3B6DF4` : une baie rendue dans un bleu-vert saturé se lit comme un territoire.
-> À vérifier sur le style réel, dans l'application, avec le validateur du skill `dataviz`.
+> À vérifier sur le fond réel, dans l'application, avec le validateur du skill `dataviz`.
 > *(La contrainte figurait au §3.2 de `02-specification-ux.md` ; elle remonte ici parce qu'elle
-> conditionne le choix du style, qui est une décision de cadrage.)*
+> conditionne le réglage du fond, qui est une décision de cadrage.)*
 
 **Le fond de carte ne fait pas partie de l'identité visuelle**, mais il suit le mode de
-l'interface : clair en mode clair, **sombre en mode sombre**. Le choix du style
-Mapbox et son réglage fin restent à faire à l'implémentation — le style retenu est **Mapbox
-Standard**, libellés désactivés, hexagones dans le slot `bottom` (`02-specification-ux.md` §3.2).
+l'interface : clair en mode clair, **sombre en mode sombre**. Le client dessine ce fond
+lui-même, **sans éclairage et en couleurs globales**, en quatre surfaces — sol, eau, bâti, routes —,
+sans bord de route ni libellé ; son réglage fin reste à faire à l'implémentation
+(`02-specification-ux.md` §3.2 ; mécanisme : ADR `client-02`, « Décision »).
 
 ### 7.3 Caméra — deux états
 
@@ -454,7 +450,7 @@ notamment par distance.
 | Élément | Comment | Coût |
 |---|---|---|
 | La liste des tuiles possédées | La donnée existe déjà : c'est la table des tuiles, filtrée sur le joueur et la partie. Un point d'API paginé (§12.4) | Faible |
-| Le recentrage au tap | `flyTo`, exactement le mécanisme du §7.5 pour la tuile d'un joueur | **Nul** — déjà spécifié |
+| Le recentrage au tap | Un glissement de caméra, exactement le mécanisme du §7.5 pour la tuile d'un joueur | **Nul** — déjà spécifié |
 | La distance | Calculée **localement** : centre de la cellule H3 contre position locale. La position ne quitte jamais l'appareil, comme au §11.2 | **Nul** |
 | Le tri et le filtre par distance | Tri local sur la valeur ci-dessus | **Nul** |
 
@@ -1044,10 +1040,10 @@ managé** (ADR `backend-01`).
 
 ```mermaid
 graph TB
-    subgraph CLIENT["📱 CLIENT — Flutter (Dart), Android d'abord"]
+    subgraph CLIENT["📱 CLIENT — Unity 6.3 (C#), Android d'abord"]
         UI["Écrans<br/>Connexion · Menu · Jeu · Scores<br/>+ Modale Paramètres partagée"]
-        MAP["mapbox_maps_flutter (officiel)<br/>Style minimaliste sans texte<br/>Calque hexagones SOUS les routes<br/>LocationPuck3D — modèle glTF"]
-        LOC["LocationProvider (interface abstraite)<br/>└─ impl. Tracelet — Apache 2.0<br/>Service premier plan + notif. permanente<br/>Kalman · détection isMock · reprise HTTP"]
+        MAP["SDK Mapbox pour Unity v3.2 — module vecteur<br/>Fond sans éclairage ni texte<br/>Hexagones SOUS les routes<br/>Marqueur : modèle de la scène"]
+        LOC["LocationProvider (interface abstraite)<br/>└─ impl. plugin Kotlin, processus :capture<br/>Service premier plan + notif. permanente<br/>Kalman · détection isMock · reprise HTTP"]
         LDB["Cache local<br/>Tuiles Mapbox · partie · file de positions"]
     end
 
@@ -1067,7 +1063,7 @@ graph TB
     end
 
     subgraph CI["🚀 CI/CD — GitHub Actions (monorepo)"]
-        GH["Commits conventionnels → SemVer<br/>Build image → registre<br/>Tag → release → piste interne Play"]
+        GH["Commits conventionnels → SemVer<br/>Build image → registre<br/>Client : tests sans Unity<br/>AAB construit en local, hors CI"]
         DEP["Déploiement + migrations<br/>SSH → compose pull<br/>→ migration en conteneur éphémère<br/>→ compose up -d<br/>⚠️ déclenchées par la CI, jamais au boot"]
     end
 
@@ -1109,65 +1105,50 @@ graph TB
   et la restauration à la minute couvre 7 jours. **Conséquence directe : les migrations ne peuvent
   pas être jouées depuis un runner GitHub** — voir §13.9, règle 3.
 
-### 13.1 Framework mobile — Flutter
+### 13.1 Client mobile — Unity
 
-| Critère | Flutter ✅ | React Native | Kotlin natif |
-|---|---|---|---|
-| SDK Mapbox | **Officiel Mapbox**, v11.27 | Communautaire, **sans support formel Mapbox**, en retard | Officiel |
-| Marqueur 3D | `LocationPuck3D`, modèle glTF par URI | Non documenté sur `LocationPuck` | Couche modèle 3D officielle |
-| iOS phase 2 | Inclus | Inclus | **Réécriture complète** |
+**Unity 6.3 LTS (6000.3.30f1), URP, avec le SDK Mapbox pour Unity v3.2.0, module vecteur seul**,
+Android d'abord ; iOS en phase 2, que le moteur et le SDK couvrent. Retenu le 4 décembre 2026 après
+deux essais, la carte puis la capture app fermée : seul Unity réunit une vraie carte Mapbox et le
+*game feel* d'un moteur. Godot n'a pas accès à Mapbox ; Flutter est écarté pour son *game feel*.
+Raisonnement et essais : `documents/refonte/etudes/01-moteur.md`.
 
-**Justification :** pour un produit dont la carte *est* le jeu, dépendre d'un binding
-communautaire sans support officiel est un risque structurel → React Native éliminé.
-Kotlin natif serait supérieur sur la fiabilité de l'arrière-plan, mais impose une réécriture
-pour iOS, irréaliste à moins de 8 h/semaine.
-
-> **Découverte importante :** le personnage 3D n'est **pas un développement 3D custom**.
-> Le SDK expose un marqueur 3D natif prenant un modèle glTF 2.0 par URI. Support des animations
-> complètes uniquement via couches custom Three.js — hors périmètre MVP.
+Le SDK fabrique des maillages à partir des tuiles : les hexagones sont des maillages du client,
+dessinés sous les routes, et le marqueur du joueur est un modèle de la scène, pas un élément du
+SDK. Le dépôt du client, le SDK hors du dépôt public, les tests, la CI, le plugin Kotlin et ce que
+le client impose à la pipeline sont décidés dans les ADR `client-01` à `client-08`.
 
 > **Budget du modèle — arrêté le 13 août 2026 avec l'identité visuelle.**
 > **320 à 400 triangles**, une seule mesh fermée, **un modèle et sa texture**. Aucun éclairage à
 > calculer : le modèle est **ombré en deux tons peints dans sa texture** — sans ombrage, un objet 3D
 > se lit comme un autocollant. Coque inversée intégrée, liseré unique, aucune ombre portée. Le modèle est
-> **teinté par instance** — remplacement de la couleur de base d'un seul matériau — ce qui **lève
-> par avance le risque des « 10 fichiers glTF »** signalé en §15.2 de `02-specification-ux.md` :
-> un fichier suffit, et le repli à 10 fichiers reste disponible si le SDK refuse la teinture
-> d'instance.
-> **Aucune animation de squelette**, donc rien qui dépende du support d'animation absent ci-dessus :
-> le marqueur est une forme fermée qui **flotte** (±3 % en 2,4 s) au lieu de marcher. C'est ce qui
-> rend la contrainte du SDK indolore. Spécification complète en §3.4.1 de la spec UX.
+> **teinté par instance** — remplacement de la couleur de base d'un seul matériau : **un fichier
+> suffit**.
+> **Aucune animation de squelette** : le marqueur est une forme fermée qui **flotte** (±3 % en
+> 2,4 s) au lieu de marcher. Spécification complète en §3.4.1 de la spec UX.
 
-### 13.2 Géolocalisation en arrière-plan — Tracelet
+### 13.2 Géolocalisation en arrière-plan — plugin Kotlin maison
 
-> ⚠️ **Le piège du domaine :** `flutter_background_geolocation` (Transistor Software) est la
-> référence, mais son wrapper Apache 2.0 enveloppe des SDK natifs **propriétaires**.
-> Licence requise uniquement pour les builds **RELEASE Android** — on développe donc gratuitement
-> pendant des mois avant de découvrir le mur. Tarif rapporté : **500 $ par app**, 1 200 $+ en
-> entreprise. **Écarté : budget non disponible.**
+**Retenu : un plugin Kotlin maison**, sans Play Services, qui tourne dans son propre processus
+Android, `:capture` : service de premier plan, notification permanente, file de lots, calcul H3
+(ADR `backend-11`, `client-06`). L'essai du 4 décembre 2026 l'a validé : la capture continue une
+fois l'app balayée, et reprend au redémarrage si « Toujours autoriser » est accordé.
 
-**Retenu : Tracelet** — plugin fédéré Flutter, Apache 2.0, écrit à partir des API publiques.
+Ce qu'une bibliothèque aurait fourni et que le plugin écrit lui-même :
 
-Ce qui a emporté la décision, au-delà de la gratuité :
+- **Parades constructeur** (autostart, réglages de batterie) → elles répondent au risque de §9.1.
+  Les essais se font sur le seul téléphone du mainteneur : le risque propre aux autres
+  constructeurs est accepté (ADR `backend-12`).
+- **Filtre de Kalman** sur les coordonnées, contre la dérive GPS urbaine (§4.3).
+- **Reprise HTTP** (backoff exponentiel, `Retry-After`, report sur perte de connectivité) → c'est
+  §10 implémenté.
 
-- **Mitigations constructeur automatiques** : contournement wakelock Huawei PowerGenie, détection
-  d'autostart Xiaomi, liens profonds vers les réglages Samsung/OnePlus/Oppo/Vivo, wakelock au
-  démarrage. API *Settings Health* pour l'onboarding → répond directement au risque de §9.1.
-- **Détection de position simulée multi-couches** (`isMock`, satellites, horloge monotone)
-  → c'est le garde-fou anti-triche de §12.5, gratuit.
-- **Filtre de Kalman étendu** sur les coordonnées → c'est le lissage exigé en §4.3 pour éviter
-  que la dérive GPS urbaine déclenche à tort le plafond de 25 km/h.
-- **Moteur de reprise HTTP** (backoff exponentiel, `Retry-After`, report sur perte de
-  connectivité) → c'est §10 implémenté.
+**Détection de position simulée** : le flag `isMock` d'Android, lu sur chaque position — le
+garde-fou de §12.5. Une position falsifiée en amont lui échappe : risque accepté (ADR `backend-12`).
 
-> ⚠️ **Risque ouvert — bus factor de 1.** Projet jeune, mainteneur unique, financé par dons,
-> ruptures de compatibilité en 2.0.0, adoption encore confidentielle. Fiabilité réelle sur 24 h
-> sur Xiaomi/Samsung **non vérifiable autrement que par l'usage**.
->
-> **Parade obligatoire :** encapsuler derrière une **interface `LocationProvider`**. Le code métier
-> ne connaît jamais Tracelet. Changer d'implémentation (Transistor si revenus, ou service maison)
-> devient un remplacement local. Le mode dégradé premier-plan devient une seconde implémentation
-> triviale.
+**Parade structurelle : l'interface `LocationProvider`.** Le code métier ne connaît que
+l'interface. Changer d'implémentation reste un remplacement local, et le mode dégradé
+premier-plan une seconde implémentation triviale.
 
 ### 13.3 Transport temps réel — REST + SSE
 
@@ -1221,9 +1202,9 @@ Réexamen honnête des objections à Python, qui tiennent mal ici :
 3. **Ruff** pour formatage et linting
 
 **Écartés :** TypeScript (son argument principal — partager le langage avec le client — **tombe**,
-le client étant en Dart) · Elixir (meilleur en temps réel mais écosystème de niche, courbe
-incompatible avec le budget horaire) · **Dart serveur** (seul à partager le langage avec Flutter,
-mais écosystème serveur restreint et binding H3 peu éprouvé — un second pari après Tracelet).
+le client étant en C#, ADR `backend-02`) · Elixir (meilleur en temps réel mais écosystème de niche, courbe
+incompatible avec le budget horaire) · **Dart serveur** (écosystème serveur restreint et binding H3
+peu éprouvé).
 
 ### 13.6 Persistance H3 — sans extension PostgreSQL
 
@@ -1452,8 +1433,8 @@ Aucune étude, aucun schéma, aucun budget aujourd'hui.
 sait restreindre un jeton que par URL de navigateur, restriction qui rend le jeton inutilisable
 par un SDK mobile ; il n'existe ni restriction par nom de paquet, ni plafond de dépense. Un jeton
 public (`pk.`) cuit dans l'APK serait extractible, anonyme et irrévocable sans nouvelle release :
-facture non bornée. Le palier gratuit est de **25 000 MAU/mois** ; au-delà, 4 $ par millier.
-Dispositif retenu :
+facture non bornée. Le SDK pour Unity relève du plan standard, à l'usage, avec un palier gratuit
+dont le seuil n'est pas écrit (`04-chiffrage.md` §4). Dispositif retenu :
 
 - **Aucun jeton Mapbox permanent dans l'APK.** L'app demande à l'api un **jeton temporaire**
   (`tk.`, Tokens API, durée maximale d'une heure, les quatre portées de lecture nommées ci-dessous
@@ -1524,7 +1505,7 @@ moins de 8 h/semaine.
 | **Reconstruction du serveur** | Doit être **scriptée et testée** (script d'amorçage documenté dans le dépôt). Objectif : reconstruire la machine entière depuis zéro en moins d'une heure |
 | **Préproduction** | **Aucune au MVP** : deux environnements, le poste et la production (ADR `backend-04`). Une migration se répète d'abord sur la dernière sauvegarde, restaurée par `wal-g backup-fetch` dans un conteneur temporaire de la VM (ADR `backend-03`) |
 | **Migrations** | Versionnées, réversibles, **déclenchées par la CI mais exécutées sur le serveur** dans un conteneur éphémère, la base n'ayant aucun port publié (§13.9, règle 3). **Compatibilité ascendante d'API obligatoire** — les clients mobiles ne se mettent pas à jour instantanément |
-| **Dépendances** | Dependabot ou Renovate, fichiers de verrouillage commités. Une bibliothèque de géolocalisation abandonnée est un risque réel (cf. Tracelet) |
+| **Dépendances** | Dependabot ou Renovate, fichiers de verrouillage commités. Une dépendance abandonnée est un risque réel (cf. le SDK Mapbox pour Unity, §16) |
 | **Secrets** | Jamais dans le dépôt. Secrets GitHub Actions, rotation documentée (§13.10) |
 | **Supervision de disponibilité** | **Sentry ne voit que les erreurs applicatives, pas une machine morte.** Le moniteur d'uptime inclus dans le plan Developer doit être branché **dès le premier jour** |
 | **Garde-fous de coût** | Alertes sur Mapbox, Sentry et le compte Hetzner (ADR `backend-05`). Une facture surprise à 800 € tue le projet |
@@ -1534,7 +1515,7 @@ moins de 8 h/semaine.
 
 | Priorité | Poste | Pourquoi | Garde-fou |
 |---|---|---|---|
-| **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé (seuil 25 000 MAU) + surveillance du ratio MAU/joueurs |
+| **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé (seuil du palier gratuit non écrit, `04-chiffrage.md` §4) + surveillance du ratio MAU/joueurs |
 | **2** | **Sentry** | 5 000 erreurs/mois consommables en heures si une exception boucle | Filtrage entrant + échantillonnage dès le jour 1 |
 | **3** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit | La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`) |
 | 4 | Alerte globale du compte Hetzner | Filet de dernier recours, contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue | Alerte de coût à 50 € puis 100 € HT : un courriel, pas un plafond (ADR `backend-05`) |
@@ -1591,8 +1572,8 @@ moins de 8 h/semaine.
 | Code source | GitHub, en **monorepo** (app + backend) |
 | CI/CD | **GitHub Actions** |
 | Versioning | **Versioning sémantique automatique** (commits conventionnels → changelog, tag et release GitHub) |
-| Publication | Automatisée vers la **piste de test interne Google Play** à chaque tag |
-| Url du serveur dans le bundle | **`API_BASE_URL` est injectée au build**, en `--dart-define` — aucune url par défaut n'est écrite en dur. `just build` échoue si la variable est absente, et l'app **refuse de démarrer** sans elle : un bundle construit sans cette variable ne démarre pas. Le workflow de tag doit donc la fournir ; sa **valeur de production** naît avec le déploiement, qui fait exister le domaine (§13.11). Déclarée dans `.env.example`, section « Application » |
+| Publication | **Manuelle.** L'AAB se construit en local : le SDK Mapbox reste hors du dépôt public, et la CI ne construit que le backend. Le mainteneur le signe et l'envoie sur la **piste de test interne Google Play** (ADR `client-01`, `client-02`, `client-04`) |
+| Url du serveur dans le bundle | **`API_BASE_URL` est fournie au build** — aucune url par défaut n'est écrite en dur. La construction échoue si la variable est absente, et l'app **refuse de démarrer** sans elle : un bundle construit sans cette variable ne démarre pas. La construction locale doit donc la fournir ; sa **valeur de production** naît avec le déploiement, qui fait exister le domaine (§13.11). Déclarée dans `.env.example`, section « Application » |
 | Déploiement backend | Déclenché par la CI : **SSH → `compose pull` → migration en conteneur éphémère → `compose up -d`** (§13.9, règle 3) |
 | Monitoring | **Sentry** + logs structurés et métriques + alertes automatiques. **Plus un moniteur d'uptime dès le jour 1** : Sentry ne voit pas une machine morte (§13.11) |
 | Analytics produit | Repoussé après le MVP |
@@ -1665,8 +1646,9 @@ L'historique des parties terminées sort du MVP ; l'instantané de fin reste éc
 | **Diffusion des zones capturées** | **Mention explicite dans les CGU et la politique de confidentialité** (§13.12) : « les autres joueurs verront les zones que tu captures, **et quand tu les as capturées** ». La granularité est la tuile H3 res. 10, soit **~130 m** — une zone approximative, jamais une coordonnée GPS (arbitrage §7.5). ⚠️ **Révisé le 13 août 2026 :** cette mention était affichée **à l'entrée en partie**, dans une modale dédiée ; elle en a été retirée sur décision du porteur, au motif qu'elle figure déjà dans les documents juridiques. **Elle devient donc une obligation portée par eux seuls, et cesse d'être facultative dans leur rédaction.** Le lien « Lire les conditions d'utilisation » de la modale de sécurité (spec UX §6) devient le seul chemin d'information dans le parcours. Le code n'est partagé qu'à des personnes de confiance ; en cas de fuite ou de perte de confiance, le départ définitif (§4.4) neutralise les tuiles et efface l'historique visible — c'est le mécanisme de sortie, et il suppose que le joueur sache ce qui est visible |
 | **Charge de neutralisation** | Dizaines de milliers de lignes sur une partie longue. Traitement asynchrone obligatoire |
 | **Délai MVP** | 6-9 mois à <8 h/semaine. Variante réduite (~3 mois) à proposer |
-| **Tracelet — bus factor de 1** | Mainteneur unique, projet jeune, fiabilité 24 h non vérifiée sur Xiaomi/Samsung. **Parade : interface `LocationProvider`** (§13.2) |
-| **Jeton Mapbox** | **Risque financier n°1.** Palier gratuit 25 000 MAU/mois, puis 4 $/millier ; Mapbox n'offre ni plafond ni restriction mobile. **Parade : aucun jeton dans l'APK** — jeton temporaire d'une heure émis par l'api aux sessions authentifiées, secret serveur à portée minimale, coupure sans release, **alerte de budget dès le 1er dollar** (§13.10) |
+| **Plugin de capture maison** | Parades constructeur et filtre de Kalman à écrire ; Doze et les surcouches constructeur peuvent tuer la capture. Les essais se font sur le seul téléphone du mainteneur : le risque propre aux autres constructeurs est accepté (ADR `backend-12`). **Parade : interface `LocationProvider`** et processus `:capture` séparé (§13.2) |
+| **SDK Mapbox pour Unity** | Petite équipe ; annoncé « best-effort » sous Unity 6.3 ; deux contournements de l'essai (URP, source de tuiles qui relit le jeton) dépendent de son fonctionnement interne ; la règle des 12 mois des conditions Mapbox impose une montée de version par an. **Parade : l'essai de la carte rejoué à chaque version** (étude `04-architecture-mvp` §5) |
+| **Jeton Mapbox** | **Risque financier n°1.** Plan standard à l'usage, palier gratuit au seuil non écrit (`04-chiffrage.md` §4) ; Mapbox n'offre ni plafond ni restriction mobile. **Parade : aucun jeton dans l'APK** — jeton temporaire d'une heure émis par l'api aux sessions authentifiées, secret serveur à portée minimale, coupure sans release, **alerte de budget dès le 1er dollar** (§13.10) |
 | **Serveur unique = point de défaillance unique** | **Assumé au MVP.** Une panne de la VM rend le service totalement indisponible. Atténuation : VM reconstructible par script (§13.11), moniteur d'uptime branché dès le jour 1 ; pas de sauvegarde de la VM (ADR `backend-05`). La donnée, elle, est protégée par WAL-G : restauration à la minute sur 7 jours (ADR `backend-03`) |
 | **IP d'origine exposée** (pas de WAF de bordure pendant la bêta) | **Assumé.** Exposition au DDoS volumétrique, acceptable sur une piste de test interne à ≤100 testeurs. Déclencheur de réactivation écrit en §13.7 |
 | **Correctifs OS et Docker à la charge du porteur** | ~15 min/mois avec `unattended-upgrades` et reconstruction d'image par la CI. Contrepartie assumée de l'auto-hébergement |
@@ -1966,6 +1948,29 @@ Inventaire des contradictions, raisonnement et sources :
 à §12.6, §13.0 à §13.2, §13.6 à §13.11, §14.1, §14.2, §15 à §17, §19 et §20, dans `04-chiffrage.md` et
 dans `UBIQUITOUS_LANGUAGE.md`.
 
+### 18.12 Révision du 9 décembre 2026, client Unity et SDK Mapbox pour Unity
+
+Le 4 décembre 2026, le client est passé de Flutter à Unity 6.3 LTS, avec le SDK Mapbox pour Unity
+v3.2.0 (étude `documents/refonte/etudes/01-moteur.md`). Les ADR `client-01` à `client-08` en portent
+le mécanisme, acceptés sous réserve du contrat Mapbox (`documents/adr/LISEZMOI.md`) : les § ci-dessous
+énoncent la règle et y renvoient.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §13.1 : Flutter et `mapbox_maps_flutter` v11.27, marqueur `LocationPuck3D` à modèle glTF par URI | **Unity 6.3 LTS, URP, SDK Mapbox pour Unity v3.2.0**, module vecteur seul ; le marqueur est un modèle de la scène (ADR `client-01` à `client-08`) |
+| §13.0, §13.2, §16 : Tracelet, plugin fédéré Flutter, et son risque de mainteneur unique | **Plugin Kotlin maison**, processus `:capture` ; parades constructeur et filtre de Kalman à écrire ; le risque propre aux autres constructeurs est accepté (ADR `backend-11`, `backend-12`, `client-06`) |
+| §7.2 : style Mapbox Standard, libellés désactivés, hexagones dans le slot `bottom`, identifiant de couche d'insertion en configuration | **Fond dessiné par le client**, sans éclairage, en couleurs globales, quatre surfaces ; hexagones sous les routes par l'ordre de rendu (ADR `client-02`) |
+| §13.0, §14.1 : publication automatisée vers la piste de test interne à chaque tag | **AAB construit en local**, SDK hors du dépôt public, CI limitée au backend ; le mainteneur signe et envoie (ADR `client-01`, `client-02`, `client-04`) |
+| §14.1 : `API_BASE_URL` injectée en `--dart-define`, fournie par le workflow de tag | **Fournie à la construction locale** ; aucune url en dur, refus de démarrer sans elle |
+| §13.10, §13.11, §16 : palier gratuit de 25 000 MAU/mois, puis 4 $ le millier | **Plan standard à l'usage, palier gratuit au seuil non écrit**, sans engagement minimum (réponse écrite de Mapbox du 7 décembre 2026, `04-chiffrage.md` §4) |
+| §1 : `minSdk = 26` dans `app/android/app/build.gradle.kts` ; Roboto à 0 octet d'APK | **`minSdk` 26 posé par le script de réglages d'Unity** et par les bibliothèques Android du client (ADR `client-01`) ; **Roboto embarquée** |
+| §13.5 : TypeScript écarté parce que le client était en Dart | Le client est en **C#** : l'argument tombe toujours (ADR `backend-02`) |
+
+Inventaire des contradictions, raisonnement et sources :
+`documents/refonte/09-inventaire-des-contradictions.md`, étape 3. Répercuté dans les §1, §7.2, §7.6,
+§13.0 à §13.2, §13.5, §13.10, §13.11, §14.1, §16 et §20, dans `04-chiffrage.md`,
+`02-specification-ux.md` et `03-identite-visuelle.md`.
+
 ---
 
 ## 19. Instruction pour la reprise en session
@@ -2012,7 +2017,7 @@ non. Quand un sujet est repris, sa ligne part d'ici vers le § qui le spécifie.
 
 | Sujet | Reporté le | Ce qu'il faudra rouvrir |
 |---|---|---|
-| **Animation du logo pendant le chargement** — pulsation ou illumination lente du bloc de marque sur l'écran d'attente du démarrage | 4 septembre 2026 | Spec UX **§1.6** : son exception au réglage d'accessibilité est **nommée et unique**, et interdit d'en ajouter une par analogie — une pulsation perpétuelle en est une. Deux points à instruire d'abord, écrits dans l'archive UX §18.12 : le sort de l'animation sous `disableAnimations` (le bloc de marque est une surface bien plus large qu'un indicateur de 48 dp), et le sens du délai de 600 ms sur un élément **déjà affiché**. Aucun jeton ne définit période ni amplitude |
+| **Animation du logo pendant le chargement** — pulsation ou illumination lente du bloc de marque sur l'écran d'attente du démarrage | 4 septembre 2026 | Spec UX **§1.6** : son exception au réglage d'accessibilité est **nommée et unique**, et interdit d'en ajouter une par analogie — une pulsation perpétuelle en est une. Deux points à instruire d'abord, écrits dans l'archive UX §18.12 : le sort de l'animation quand le système coupe les animations (le bloc de marque est une surface bien plus large qu'un indicateur de 48 dp), et le sens du délai de 600 ms sur un élément **déjà affiché**. Aucun jeton ne définit période ni amplitude |
 | **Animation de transition entre les écrans** | 4 septembre 2026 | Spec UX **§1.6** : les jetons de mouvement couvrent les composants, aucun ne couvre un changement d'écran. Cas concret qui attend : **attente → Connexion**, où le bloc de marque change de place — le §2.1 le centre verticalement, le §4 et le §5 le posent en bande haute. C'est le domaine Compte qui rencontrera ce saut le premier |
 | **Bandeau de mise à jour recommandée fermable** — l'action « Fermer » du bandeau de mise à jour recommandée, et la mémoire de cette fermeture | 4 septembre 2026 | **La version recommandée elle-même est sortie du MVP le 5 décembre 2026** (§14.1) : ce report ne se rouvre qu'avec elle, dans la spec UX (§2.4, table des priorités, et §11.2). Le mécanisme a été **construit puis retiré** au HITL du lot 2c de #46 : il demandait un stockage local (`shared_preferences`, un service de la couche Data) que plus rien d'autre ne réclame au MVP, et la règle de rappel — ne pas revenir pour la **même** version, revenir à la suivante — est une comparaison de **seuils**, jamais d'identifiants. Le rouvrir, c'est rouvrir les deux |
 | **Notifications push** — fin de partie imminente, fin de partie et classement, puis réengagement, avec leurs préférences par catégorie | 5 décembre 2026 | Cadrage **§14.2** et **§12.6** : le MVP n'envoie aucune notification système, **à condition que le push reste ajoutable**. Le rouvrir, c'est ajouter le jeton d'appareil, sa table de préférences par catégorie (comme `auth_identity` pour les fournisseurs) et un service d'envoi : FCM est sorti avec Valkey (ADR `backend-01`) |
