@@ -769,6 +769,7 @@ Une seule table de couleurs, alimentée par la même source que le reste de l'in
 pastilles de la liste des joueurs lisent la même table (DRY).
 
 **Le contour.** Tracé par le shader de la couche, largeur **1 dp**, couleur `on-surface` `#1A1D18` à **25 %**
+(en sombre : écart ouvert, §1.5 règle 2)
 — une seule source de vérité, celle du §1.5 — sur les
 mêmes entités. C'est le « relief » exigé par le §3.1. Il n'est **pas** dessiné entre deux tuiles
 du même propriétaire — le territoire d'un joueur se lit comme une masse, pas comme un quadrillage.
