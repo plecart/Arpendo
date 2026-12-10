@@ -143,7 +143,7 @@ jobs:
 
       # Versions d'actions tenues à jour par Dependabot (cadrage §13.11).
       - name: Setup uv + Python
-        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Aucune version de Python ici : `uv sync` (recette `install-api`) lit
           # `api/.python-version`, source unique, et installe l'interpréteur qu'il faut.
